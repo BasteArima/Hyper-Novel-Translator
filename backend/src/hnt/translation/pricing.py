@@ -24,6 +24,8 @@ DEFAULT_PRICES: dict[str, Price] = {
     "claude-fable-5": Price(10.0, 50.0),
     "gpt-4o": Price(2.5, 10.0),
     "gpt-4o-mini": Price(0.15, 0.6),
+    "deepseek-chat": Price(0.27, 1.10),
+    "deepseek-reasoner": Price(0.55, 2.19),
 }
 
 # User overrides, loaded from the app DB on startup (task 1.7).

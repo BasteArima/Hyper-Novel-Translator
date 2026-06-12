@@ -208,6 +208,9 @@ export const startRun = (req: StartRunRequest) =>
 export const cancelRun = (runId: number) =>
   request<{ cancelled: boolean }>(`/translation/runs/${runId}/cancel`, { method: 'POST' })
 
+export const getActiveRun = (chapterId: number) =>
+  request<{ run_id: number | null }>(`/translation/chapters/${chapterId}/active-run`)
+
 // Absolute path from origin — used directly by EventSource (SSE).
 export const runEventsUrl = (runId: number) => `/api/translation/runs/${runId}/events`
 

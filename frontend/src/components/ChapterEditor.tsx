@@ -119,9 +119,21 @@ export function ChapterEditor({
         }
       })
       .catch(() => {})
+    // Reattach to a translation run already in progress for this chapter.
+    api
+      .getActiveRun(chapter.id)
+      .then(({ run_id }) => {
+        if (run_id != null) {
+          setRunId(run_id)
+          setRunning(true)
+          startStream(run_id)
+        }
+      })
+      .catch(() => {})
     return () => {
       esRef.current?.close()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chapter.id])
 
   function startStream(runIdValue: number) {

@@ -28,7 +28,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from hnt.db.base import ProjectBase, TimestampMixin
 
-PROJECT_SCHEMA_VERSION = 2
+PROJECT_SCHEMA_VERSION = 3
 
 
 class SegmentKind(StrEnum):
@@ -73,6 +73,17 @@ class TMKind(StrEnum):
     ORG = "org"
     TERM = "term"
     PHRASE = "phrase"
+
+
+class EntityType(StrEnum):
+    CHARACTER = "character"
+    PLACE = "place"
+    ORG = "org"
+    TERM = "term"
+    ITEM = "item"
+    MAGIC = "magic"
+    EVENT = "event"
+    WORLD = "world"
 
 
 class Project(ProjectBase, TimestampMixin):
@@ -236,3 +247,36 @@ class TranslationRun(ProjectBase, TimestampMixin):
     completion_tokens: Mapped[int] = mapped_column(Integer, default=0)
     cost: Mapped[float] = mapped_column(Float, default=0.0)
     error: Mapped[str | None] = mapped_column(Text, default=None)
+
+
+class KnowledgeEntity(ProjectBase, TimestampMixin):
+    """A knowledge-base entity: character, place, term, etc. (Stage 2)."""
+
+    __tablename__ = "knowledge_entity"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    entity_type: Mapped[str] = mapped_column(String(30), default=EntityType.TERM.value, index=True)
+    name: Mapped[str] = mapped_column(String(500), index=True)
+    aliases: Mapped[list[str]] = mapped_column(JSON, default=list)
+    description: Mapped[str | None] = mapped_column(Text, default=None)
+    # Occurrence count from extraction; helps rank what to review first.
+    frequency: Mapped[int] = mapped_column(Integer, default=0)
+    approved: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class GlossaryEntry(ProjectBase, TimestampMixin):
+    """A curated term→translation mapping, applied book-wide.
+
+    ``keep_original`` marks "do not translate" entries (names/brands kept as-is).
+    Read by the Context Builder with priority over TranslationMemory.
+    """
+
+    __tablename__ = "glossary_entry"
+    __table_args__ = (UniqueConstraint("source", "category"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source: Mapped[str] = mapped_column(String(500), index=True)
+    target: Mapped[str] = mapped_column(String(500), default="")
+    keep_original: Mapped[bool] = mapped_column(Boolean, default=False)
+    category: Mapped[str] = mapped_column(String(50), default=EntityType.TERM.value)
+    note: Mapped[str | None] = mapped_column(String(500), default=None)

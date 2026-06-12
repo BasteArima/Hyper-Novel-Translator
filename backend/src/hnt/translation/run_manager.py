@@ -46,6 +46,8 @@ def _queued() -> RunUpdate:
 class _RunState:
     run_id: int
     maker: sessionmaker[Session]
+    scope: str
+    target_id: int | None
     latest: RunUpdate
     cancelled: bool = False
     finished: asyncio.Event = field(default_factory=asyncio.Event)
@@ -69,7 +71,13 @@ class RunManager:
             session.flush()
             run_id = run.id
 
-        state = _RunState(run_id=run_id, maker=project.sessionmaker, latest=_queued())
+        state = _RunState(
+            run_id=run_id,
+            maker=project.sessionmaker,
+            scope=scope,
+            target_id=target_id,
+            latest=_queued(),
+        )
         self._runs[run_id] = state
         config = RunConfig(model=model, provider_name=info.name)
         asyncio.create_task(self._execute(state, provider, scope, target_id, config))
@@ -135,6 +143,17 @@ class RunManager:
         if state is None:
             raise RunNotFoundError(str(run_id))
         return state.latest
+
+    def active_run_for_chapter(self, chapter_id: int) -> int | None:
+        """Run id of a non-finished run covering this chapter (chapter or book scope)."""
+        for run_id, state in self._runs.items():
+            if state.finished.is_set():
+                continue
+            if state.scope == "book" or (
+                state.scope == "chapter" and state.target_id == chapter_id
+            ):
+                return run_id
+        return None
 
     async def events(self, run_id: int) -> AsyncIterator[RunUpdate]:
         state = self._runs.get(run_id)

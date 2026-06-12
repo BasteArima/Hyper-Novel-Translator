@@ -48,10 +48,27 @@ function PriceRowEdit({
 
 export function PricesEditor() {
   const [prices, setPrices] = useState<api.PriceRow[]>([])
+  const [newModel, setNewModel] = useState('')
+  const [newInput, setNewInput] = useState('')
+  const [newOutput, setNewOutput] = useState('')
+  const [adding, setAdding] = useState(false)
 
   useEffect(() => {
     api.getPrices().then(setPrices).catch(() => setPrices([]))
   }, [])
+
+  async function addModel() {
+    if (!newModel.trim()) return
+    setAdding(true)
+    try {
+      setPrices(await api.setPrice(newModel.trim(), Number(newInput) || 0, Number(newOutput) || 0))
+      setNewModel('')
+      setNewInput('')
+      setNewOutput('')
+    } finally {
+      setAdding(false)
+    }
+  }
 
   if (prices.length === 0) return null
 
@@ -75,6 +92,34 @@ export function PricesEditor() {
             onSaved={setPrices}
           />
         ))}
+
+        <div className="mt-2 flex items-center gap-2 border-t border-zinc-200 pt-2 dark:border-zinc-700">
+          <input
+            className="flex-1 rounded border border-zinc-300 bg-white px-2 py-1 font-mono text-xs outline-none focus:border-violet-500 dark:border-zinc-600 dark:bg-zinc-800"
+            value={newModel}
+            onChange={(e) => setNewModel(e.target.value)}
+            placeholder="новая модель, напр. deepseek-chat"
+          />
+          <input
+            className={inputCls}
+            value={newInput}
+            onChange={(e) => setNewInput(e.target.value)}
+            placeholder="вход"
+          />
+          <input
+            className={inputCls}
+            value={newOutput}
+            onChange={(e) => setNewOutput(e.target.value)}
+            placeholder="выход"
+          />
+          <button
+            onClick={() => void addModel()}
+            disabled={!newModel.trim() || adding}
+            className="rounded bg-violet-600 px-2 py-1 text-xs font-medium text-white hover:bg-violet-700 disabled:opacity-40"
+          >
+            Добавить
+          </button>
+        </div>
       </div>
     </div>
   )

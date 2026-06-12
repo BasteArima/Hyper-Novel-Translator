@@ -71,6 +71,11 @@ async def cancel_run(run_id: int) -> dict[str, bool]:
     return {"cancelled": get_run_manager().cancel(run_id)}
 
 
+@router.get("/chapters/{chapter_id}/active-run")
+async def active_run(chapter_id: int) -> dict[str, int | None]:
+    return {"run_id": get_run_manager().active_run_for_chapter(chapter_id)}
+
+
 @router.get("/runs/{run_id}/events")
 async def run_events(run_id: int) -> StreamingResponse:
     manager = get_run_manager()
