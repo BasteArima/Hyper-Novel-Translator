@@ -16,6 +16,9 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from hnt.db.project_models import Chapter, Project, Segment
 from hnt.importing.docx_import import parse_docx
+from hnt.importing.epub_import import parse_epub
+from hnt.importing.fb2_import import parse_fb2
+from hnt.importing.html_import import parse_html
 from hnt.importing.model import ParsedBook
 from hnt.importing.txt import parse_txt
 
@@ -48,6 +51,9 @@ def parse_file(path: Path) -> ParsedBook:
 
 register_importer(_PLAIN_EXTS, parse_txt)
 register_importer((".docx",), parse_docx)
+register_importer((".html", ".htm", ".xhtml"), parse_html)
+register_importer((".epub",), parse_epub)
+register_importer((".fb2",), parse_fb2)
 
 
 def import_book(book: ParsedBook, maker: sessionmaker[Session]) -> tuple[int, int]:

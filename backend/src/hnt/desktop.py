@@ -110,7 +110,10 @@ class NativeApi:
         assert self._window is not None
         result = self._window.create_file_dialog(
             webview.OPEN_DIALOG,
-            file_types=("Документы (*.txt;*.md;*.docx)", "All files (*.*)"),
+            file_types=(
+                "Книги и документы (*.txt;*.md;*.docx;*.html;*.htm;*.xhtml;*.epub;*.fb2)",
+                "All files (*.*)",
+            ),
         )
         if isinstance(result, list | tuple):
             return str(result[0]) if result else None
