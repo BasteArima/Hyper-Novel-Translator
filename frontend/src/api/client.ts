@@ -214,6 +214,30 @@ export const getActiveRun = (chapterId: number) =>
 // Absolute path from origin — used directly by EventSource (SSE).
 export const runEventsUrl = (runId: number) => `/api/translation/runs/${runId}/events`
 
+// --- Model comparison (Stage 4.4) ---
+
+export interface CompareVariant {
+  provider_id: number
+  model: string
+}
+
+export interface VariantResult {
+  provider_id: number
+  provider_label: string
+  model: string
+  text: string
+  prompt_tokens: number
+  completion_tokens: number
+  cost: number
+  error: string | null
+}
+
+export const compareSegment = (segment_id: number, variants: CompareVariant[]) =>
+  request<VariantResult[]>('/comparison/segment', {
+    method: 'POST',
+    body: JSON.stringify({ segment_id, variants }),
+  })
+
 // --- Stats & pricing ---
 
 export interface BookStats {

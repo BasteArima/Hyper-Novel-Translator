@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import * as api from '../api/client'
 import { PROVIDER_LABELS } from '../api/client'
+import { CompareModal } from './CompareModal'
 
 const TERMINAL = ['completed', 'cancelled', 'failed']
 
@@ -54,12 +55,14 @@ function SegmentRow({
   segment,
   onSaved,
   onRetranslate,
+  onCompare,
   busy,
   terms,
 }: {
   segment: api.SegmentView
   onSaved: (s: api.SegmentView) => void
   onRetranslate: (segmentId: number) => void
+  onCompare: (segment: api.SegmentView) => void
   busy: boolean
   terms: string[]
 }) {
@@ -84,14 +87,23 @@ function SegmentRow({
       <div>
         <div className="mb-1 flex items-center justify-between">
           <StatusBadge status={segment.status} />
-          <button
-            onClick={() => onRetranslate(segment.id)}
-            disabled={busy}
-            title="Перевести этот сегмент заново"
-            className="text-xs text-zinc-400 hover:text-violet-600 disabled:opacity-40"
-          >
-            ↻
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onCompare(segment)}
+              title="Сравнить перевод этого сегмента на разных моделях"
+              className="text-xs text-zinc-400 hover:text-violet-600"
+            >
+              ⚖
+            </button>
+            <button
+              onClick={() => onRetranslate(segment.id)}
+              disabled={busy}
+              title="Перевести этот сегмент заново"
+              className="text-xs text-zinc-400 hover:text-violet-600 disabled:opacity-40"
+            >
+              ↻
+            </button>
+          </div>
         </div>
         <textarea
           value={draft}
@@ -122,6 +134,7 @@ export function ChapterEditor({
   const [running, setRunning] = useState(false)
   const [runId, setRunId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [compareSeg, setCompareSeg] = useState<api.SegmentView | null>(null)
   const esRef = useRef<EventSource | null>(null)
 
   async function reload() {
@@ -308,9 +321,27 @@ export function ChapterEditor({
               setSegments((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
             }
             onRetranslate={(segmentId) => void translate('segment', segmentId)}
+            onCompare={(s) => setCompareSeg(s)}
           />
         ))}
       </div>
+
+      {compareSeg && (
+        <CompareModal
+          segment={compareSeg}
+          providers={providers}
+          onClose={() => setCompareSeg(null)}
+          onApply={async (text) => {
+            try {
+              const updated = await api.saveTranslation(compareSeg.id, text)
+              setSegments((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
+            } catch {
+              /* surfaced elsewhere */
+            }
+            setCompareSeg(null)
+          }}
+        />
+      )}
     </div>
   )
 }

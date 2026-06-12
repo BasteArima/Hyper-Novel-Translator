@@ -51,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     from hnt.api.routes import (
         characters,
+        comparison,
         content,
         entities,
         glossary,
@@ -76,6 +77,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(characters.router, prefix="/api")
     app.include_router(style.router, prefix="/api")
     app.include_router(qa.router, prefix="/api")
+    app.include_router(comparison.router, prefix="/api")
 
     # Serve the built frontend (prod / packaged). Mounted last so /api/* wins.
     # html=True makes "/" return index.html. In dev the Vite server is used instead.
