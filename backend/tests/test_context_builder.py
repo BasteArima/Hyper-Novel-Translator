@@ -5,6 +5,7 @@ from __future__ import annotations
 from hnt.db.project_models import TranslationMode
 from hnt.translation.context import (
     BuildContext,
+    CharacterContext,
     GlossaryItem,
     PriorPair,
     SegmentInput,
@@ -76,6 +77,25 @@ def test_glossary_priority_and_keep_original() -> None:
     assert "Гарри-TM" not in request.user  # glossary wins over TM
     assert "Keep verbatim" in request.user
     assert "Acme" in request.user
+
+
+def test_character_voices_included_when_mentioned() -> None:
+    ctx = BuildContext(
+        source_lang="en",
+        target_lang="ru",
+        mode=TranslationMode.LITERARY.value,
+        characters=[
+            CharacterContext(name="Mara", speech="terse, poetic", gender="female"),
+            CharacterContext(name="Dren", aliases=("the smith",), personality="gruff"),
+        ],
+    )
+    segments = [SegmentInput(0, "Mara spoke to the smith.")]
+    request = build_translation_request(ctx, segments)
+
+    assert "Character voices" in request.user
+    assert "Mara (female)" in request.user
+    assert "terse, poetic" in request.user
+    assert "Dren" in request.user  # matched via alias "the smith"
 
 
 def test_tiny_budget_keeps_batch_drops_context() -> None:

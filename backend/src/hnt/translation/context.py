@@ -33,6 +33,16 @@ class GlossaryItem:
 
 
 @dataclass(frozen=True)
+class CharacterContext:
+    name: str
+    aliases: tuple[str, ...] = ()
+    gender: str | None = None
+    age: str | None = None
+    speech: str | None = None
+    personality: str | None = None
+
+
+@dataclass(frozen=True)
 class PriorPair:
     source: str
     target: str
@@ -48,6 +58,7 @@ class BuildContext:
     prior_pairs: list[PriorPair] = field(default_factory=list)
     tm_entries: list[TMEntry] = field(default_factory=list)
     glossary: list[GlossaryItem] = field(default_factory=list)
+    characters: list[CharacterContext] = field(default_factory=list)
     context_token_budget: int = 12000
 
 
@@ -75,6 +86,31 @@ def relevant_glossary(
     """Keep only glossary items whose source appears in the batch."""
     haystack = "\n".join(s.text for s in segments).lower()
     return [g for g in items if g.source.lower() in haystack]
+
+
+def relevant_characters(
+    characters: list[CharacterContext], segments: list[SegmentInput]
+) -> list[CharacterContext]:
+    """Keep characters whose name or any alias appears in the batch."""
+    haystack = "\n".join(s.text for s in segments).lower()
+    result: list[CharacterContext] = []
+    for character in characters:
+        names = [character.name, *character.aliases]
+        if any(n.lower() in haystack for n in names if n):
+            result.append(character)
+    return result
+
+
+def _character_line(character: CharacterContext) -> str:
+    bits = []
+    meta = ", ".join(b for b in (character.gender, character.age) if b)
+    head = f"{character.name}" + (f" ({meta})" if meta else "")
+    if character.speech:
+        bits.append(f"speech: {character.speech}")
+    if character.personality:
+        bits.append(f"personality: {character.personality}")
+    detail = "; ".join(bits)
+    return f"- {head}" + (f" — {detail}" if detail else "")
 
 
 def _numbered_batch(segments: list[SegmentInput]) -> str:
@@ -112,8 +148,16 @@ def build_translation_request(
         parts.append("## Keep verbatim — do not translate\n" + ", ".join(keep))
     glossary_block = "\n\n".join(parts) + "\n\n" if parts else ""
 
+    chars = relevant_characters(ctx.characters, segments)
+    character_block = ""
+    if chars:
+        lines = "\n".join(_character_line(c) for c in chars)
+        character_block = (
+            "## Character voices (preserve each character's manner of speech)\n" + lines + "\n\n"
+        )
+
     # Mandatory parts first; spend the rest of the budget on summary + prior pairs.
-    mandatory = glossary_block + batch_block
+    mandatory = glossary_block + character_block + batch_block
     remaining = ctx.context_token_budget - estimate_tokens(mandatory)
 
     summary_block = ""
@@ -142,5 +186,5 @@ def build_translation_request(
                 "## Recently translated passages (keep terminology consistent)\n" + lines + "\n\n"
             )
 
-    user = summary_block + glossary_block + prior_block + batch_block
+    user = summary_block + glossary_block + character_block + prior_block + batch_block
     return TranslationRequest(system=system, user=user, segment_count=len(segments))

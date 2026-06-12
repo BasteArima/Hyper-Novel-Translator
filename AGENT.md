@@ -159,7 +159,9 @@ feature maps into the stages below — keep this list as the master scope checkl
   `projects/settings_service.py`, `/projects/settings`, `TranslationSettings.tsx`).
   3.2: character cards — `CharacterCard` model (schema v5), `characters/service.py`
   (CRUD + `seed_from_entities`), `routes/characters.py`, `CharactersPanel.tsx`
-  (ProjectPage "Персонажи" button). Remaining: **3.3** cards→Context Builder, **3.4** Style Analyzer.
+  (ProjectPage "Персонажи" button). 3.3: character cards feed the Context Builder
+  (`context.py` `CharacterContext`, relevant by name/alias → "Character voices" block).
+  Remaining: **3.4** Style Analyzer (LLM job → `Project.style_profile` → system prompt).
   Original plan: Style Analyzer (auto-detect genre, formality, narration
   style, per-character speech); translation modes (literal/literary/publishing/author/custom);
   style params (literariness, adaptation, emotionality, formality, humor, metaphors, slang,
