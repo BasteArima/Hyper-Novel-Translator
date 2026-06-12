@@ -28,6 +28,17 @@ export function SettingsPage() {
     }
   }
 
+  // Temporary diagnostic: shows exactly what the in-app fetch returns.
+  async function diag() {
+    try {
+      const r = await fetch('/api/providers')
+      const t = await r.text()
+      window.alert(`status=${r.status} ok=${r.ok} len=${t.length}\n\n${t.slice(0, 400)}`)
+    } catch (e) {
+      window.alert('FETCH ERROR: ' + (e instanceof Error ? e.message : String(e)))
+    }
+  }
+
   useEffect(() => {
     void reload()
   }, [])
@@ -80,9 +91,24 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="mb-1 text-2xl font-semibold">Провайдеры моделей</h1>
-      <p className="mb-6 text-sm text-zinc-500">
+      <p className="mb-3 text-sm text-zinc-500">
         Ключи хранятся в защищённом хранилище Windows (Credential Manager), а не в файлах проекта.
       </p>
+
+      <div className="mb-4 flex gap-2">
+        <button
+          onClick={() => void reload()}
+          className="rounded-md border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+        >
+          ↻ Обновить
+        </button>
+        <button
+          onClick={() => void diag()}
+          className="rounded-md border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+        >
+          Диагностика
+        </button>
+      </div>
 
       {error && (
         <div className="mb-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
