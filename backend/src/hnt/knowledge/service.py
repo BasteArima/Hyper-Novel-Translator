@@ -30,6 +30,7 @@ class EntityView:
     name: str
     aliases: list[str]
     description: str | None
+    proposed_target: str
     frequency: int
     approved: bool
 
@@ -52,6 +53,7 @@ def _e_view(row: KnowledgeEntity) -> EntityView:
         name=row.name,
         aliases=list(row.aliases),
         description=row.description,
+        proposed_target=row.proposed_target,
         frequency=row.frequency,
         approved=row.approved,
     )
@@ -161,6 +163,7 @@ def add_entity(
     name: str,
     aliases: list[str] | None = None,
     description: str | None = None,
+    proposed_target: str = "",
     frequency: int = 0,
     approved: bool = False,
 ) -> EntityView:
@@ -170,6 +173,7 @@ def add_entity(
             name=name,
             aliases=aliases or [],
             description=description,
+            proposed_target=proposed_target,
             frequency=frequency,
             approved=approved,
         )
@@ -184,6 +188,49 @@ def set_entity_approved(maker: sessionmaker[Session], entity_id: int, approved: 
         if row is None:
             raise NotFoundError(str(entity_id))
         row.approved = approved
+        session.flush()
+        return _e_view(row)
+
+
+def update_entity(
+    maker: sessionmaker[Session],
+    entity_id: int,
+    *,
+    entity_type: str | None = None,
+    proposed_target: str | None = None,
+) -> EntityView:
+    with maker.begin() as session:
+        row = session.get(KnowledgeEntity, entity_id)
+        if row is None:
+            raise NotFoundError(str(entity_id))
+        if entity_type is not None:
+            row.entity_type = entity_type
+        if proposed_target is not None:
+            row.proposed_target = proposed_target
+        session.flush()
+        return _e_view(row)
+
+
+def approve_entity(maker: sessionmaker[Session], entity_id: int) -> EntityView:
+    """Mark approved and upsert a glossary entry from name → proposed_target.
+
+    An empty proposed translation becomes a "keep original" glossary rule.
+    """
+    with maker.begin() as session:
+        row = session.get(KnowledgeEntity, entity_id)
+        if row is None:
+            raise NotFoundError(str(entity_id))
+        row.approved = True
+        entry = (
+            session.query(GlossaryEntry)
+            .filter_by(source=row.name, category=row.entity_type)
+            .one_or_none()
+        )
+        if entry is None:
+            entry = GlossaryEntry(source=row.name, category=row.entity_type)
+            session.add(entry)
+        entry.target = row.proposed_target
+        entry.keep_original = not row.proposed_target
         session.flush()
         return _e_view(row)
 

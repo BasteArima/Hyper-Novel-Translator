@@ -42,6 +42,9 @@ _ADDED_COLUMNS: dict[str, list[tuple[str, str]]] = {
         ("cost", "FLOAT DEFAULT 0.0"),
         ("run_id", "INTEGER"),
     ],
+    "knowledge_entity": [
+        ("proposed_target", "VARCHAR(500) DEFAULT ''"),
+    ],
 }
 
 

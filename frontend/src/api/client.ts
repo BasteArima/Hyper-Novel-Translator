@@ -272,6 +272,48 @@ export const importGlossary = (path: string) =>
     body: JSON.stringify({ path }),
   })
 
+// --- Knowledge entities + extraction ---
+
+export interface Entity {
+  id: number
+  entity_type: string
+  name: string
+  aliases: string[]
+  description: string | null
+  proposed_target: string
+  frequency: number
+  approved: boolean
+}
+
+export interface ExtractStatus {
+  status: string
+  done: number
+  total: number
+  written: number
+  error: string | null
+}
+
+export const listEntities = () => request<Entity[]>('/entities')
+
+export const updateEntity = (
+  id: number,
+  data: { entity_type?: string; proposed_target?: string },
+) => request<Entity>(`/entities/${id}`, { method: 'PUT', body: JSON.stringify(data) })
+
+export const approveEntity = (id: number) =>
+  request<Entity>(`/entities/${id}/approve`, { method: 'POST' })
+
+export const deleteEntity = (id: number) =>
+  request<void>(`/entities/${id}`, { method: 'DELETE' })
+
+export const startExtract = (provider_id: number, model: string, max_candidates = 150) =>
+  request<{ job_id: number }>('/entities/extract', {
+    method: 'POST',
+    body: JSON.stringify({ provider_id, model, max_candidates }),
+  })
+
+export const extractEventsUrl = (jobId: number) => `/api/entities/extract/${jobId}/events`
+
 export const getPrices = () => request<PriceRow[]>('/settings/prices')
 
 export const setPrice = (model: string, input_per_m: number, output_per_m: number) =>

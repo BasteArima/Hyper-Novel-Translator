@@ -107,14 +107,18 @@ app if you changed the UI. App logs: `%APPDATA%/HyperNovelTranslator/logs/hnt.lo
 - `settings/prices.py` — persist price overrides in app DB; apply to runtime `pricing`.
 - `exporting/service.py` — render translation to TXT/DOCX.
 - `knowledge/` — Stage 2: `service.py` (CRUD for `GlossaryEntry` + `KnowledgeEntity`,
-  `upsert_glossary`), `io.py` (glossary CSV/JSON import/export). Glossary feeds the
-  Context Builder (`context.py` `GlossaryItem`, priority over TranslationMemory + a
-  "keep verbatim" list for do-not-translate). Routes: `routes/glossary.py`.
+  `upsert_glossary`, `approve_entity` → creates a glossary entry from name→proposed_target),
+  `io.py` (glossary CSV/JSON import/export), `candidates.py` (offline capitalized/frequency
+  prefilter), `extraction.py` (LLM classify+translate candidates → entities), `extraction_manager.py`
+  (background job + SSE + cancel, like run_manager). Glossary feeds the Context Builder
+  (`context.py` `GlossaryItem`, priority over TranslationMemory + a "keep verbatim" list).
+  Routes: `routes/glossary.py`, `routes/entities.py` (entities CRUD/approve + `/entities/extract*`).
+  `KnowledgeEntity.proposed_target` added at schema v4.
 
 Frontend `src/`: `api/client.ts` (typed API), `api/native.ts` (PyWebview dialogs +
 prompt fallback), `store/appStore.ts`, `components/{AppLayout,Sidebar,ChapterEditor,
-PricesEditor,GlossaryEditor}.tsx`, `pages/{StartPage,ProjectPage,SettingsPage}.tsx`
-(ProjectPage opens chapter editor / glossary editor).
+PricesEditor,GlossaryEditor,EntitiesPanel}.tsx`, `pages/{StartPage,ProjectPage,SettingsPage}.tsx`
+(ProjectPage opens chapter editor / glossary / entities panel).
 
 ## Status (you are here)
 
@@ -143,8 +147,9 @@ feature maps into the stages below — keep this list as the master scope checkl
 - **Stage 1 — Translation core.** DONE. Project + import (TXT/DOCX) + segmentation +
   Provider Layer + Context Builder + engine (background runs, SSE, cancel) + side-by-side
   editor + token/cost stats + TXT/DOCX export.
-- **Stage 2 — Knowledge base + glossary.** APPROVED, in progress (**2.1, 2.2, 2.6 done**;
-  remaining: 2.3 extraction, 2.4 approval UI, 2.5 highlight). Entities
+- **Stage 2 — Knowledge base + glossary.** APPROVED, nearly done (**2.1, 2.2, 2.3, 2.4, 2.6
+  done**; remaining: **2.5** — only the *editor highlight* part; auto-apply already works via
+  glossary→Context Builder). Entities
   (characters/places/orgs/terms/items/magic/events/world), glossary with "do not translate",
   CSV/JSON import-export, LLM entity auto-extraction (freq-prefiltered), approval screen,
   auto-apply book-wide + editor highlight, wire into Context Builder. Detailed below.
