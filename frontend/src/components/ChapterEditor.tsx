@@ -1,8 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import * as api from '../api/client'
 import { PROVIDER_LABELS } from '../api/client'
 
 const TERMINAL = ['completed', 'cancelled', 'failed']
+
+// Wrap occurrences of glossary terms in the source text with a highlight.
+function highlightTerms(text: string, terms: string[]): ReactNode {
+  if (terms.length === 0) return text
+  const escaped = [...terms]
+    .sort((a, b) => b.length - a.length)
+    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const re = new RegExp(`(${escaped.join('|')})`, 'gi')
+  const lower = new Set(terms.map((t) => t.toLowerCase()))
+  return text.split(re).map((part, i) =>
+    lower.has(part.toLowerCase()) ? (
+      <mark
+        key={i}
+        className="rounded bg-amber-200 px-0.5 dark:bg-amber-500/30 dark:text-amber-100"
+      >
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  )
+}
 
 const STATUS_STYLE: Record<string, string> = {
   untranslated: 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800',
@@ -33,11 +55,13 @@ function SegmentRow({
   onSaved,
   onRetranslate,
   busy,
+  terms,
 }: {
   segment: api.SegmentView
   onSaved: (s: api.SegmentView) => void
   onRetranslate: (segmentId: number) => void
   busy: boolean
+  terms: string[]
 }) {
   // Initialized from the prop; the parent remounts this row (via key) when the
   // translation changes server-side, so no prop→state sync effect is needed.
@@ -55,7 +79,7 @@ function SegmentRow({
   return (
     <div className="grid grid-cols-2 gap-3 border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
       <div className="whitespace-pre-wrap text-sm text-zinc-700 dark:text-zinc-300">
-        {segment.source_text}
+        {highlightTerms(segment.source_text, terms)}
       </div>
       <div>
         <div className="mb-1 flex items-center justify-between">
@@ -90,6 +114,7 @@ export function ChapterEditor({
   onBack: () => void
 }) {
   const [segments, setSegments] = useState<api.SegmentView[]>([])
+  const [terms, setTerms] = useState<string[]>([])
   const [providers, setProviders] = useState<api.ProviderInfo[]>([])
   const [providerId, setProviderId] = useState<number | null>(null)
   const [model, setModel] = useState('')
@@ -108,6 +133,10 @@ export function ChapterEditor({
       .getChapterSegments(chapter.id)
       .then(setSegments)
       .catch(() => setSegments([]))
+    api
+      .listGlossary()
+      .then((g) => setTerms(g.map((e) => e.source)))
+      .catch(() => setTerms([]))
     api
       .listProviders()
       .then((ps) => {
@@ -274,6 +303,7 @@ export function ChapterEditor({
             key={`${seg.id}:${seg.translation ?? ''}:${seg.status}`}
             segment={seg}
             busy={running}
+            terms={terms}
             onSaved={(updated) =>
               setSegments((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
             }

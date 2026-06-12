@@ -147,9 +147,10 @@ feature maps into the stages below — keep this list as the master scope checkl
 - **Stage 1 — Translation core.** DONE. Project + import (TXT/DOCX) + segmentation +
   Provider Layer + Context Builder + engine (background runs, SSE, cancel) + side-by-side
   editor + token/cost stats + TXT/DOCX export.
-- **Stage 2 — Knowledge base + glossary.** APPROVED, nearly done (**2.1, 2.2, 2.3, 2.4, 2.6
-  done**; remaining: **2.5** — only the *editor highlight* part; auto-apply already works via
-  glossary→Context Builder). Entities
+- **Stage 2 — Knowledge base + glossary. DONE** (2.1–2.6). Auto-apply works via
+  glossary→Context Builder; source-side glossary highlight in the editor. *Deferred:*
+  inline highlight inside the editable translation field needs a rich editor (CodeMirror)
+  — revisit when that lands. Entities
   (characters/places/orgs/terms/items/magic/events/world), glossary with "do not translate",
   CSV/JSON import-export, LLM entity auto-extraction (freq-prefiltered), approval screen,
   auto-apply book-wide + editor highlight, wire into Context Builder. Detailed below.
