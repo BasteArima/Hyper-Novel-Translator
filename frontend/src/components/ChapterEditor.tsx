@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import * as api from '../api/client'
 import { PROVIDER_LABELS } from '../api/client'
 import { CompareModal } from './CompareModal'
+import { VersionsModal } from './VersionsModal'
 
 const TERMINAL = ['completed', 'cancelled', 'failed']
 
@@ -56,6 +57,7 @@ function SegmentRow({
   onSaved,
   onRetranslate,
   onCompare,
+  onHistory,
   busy,
   terms,
 }: {
@@ -63,6 +65,7 @@ function SegmentRow({
   onSaved: (s: api.SegmentView) => void
   onRetranslate: (segmentId: number) => void
   onCompare: (segment: api.SegmentView) => void
+  onHistory: (segment: api.SegmentView) => void
   busy: boolean
   terms: string[]
 }) {
@@ -88,6 +91,13 @@ function SegmentRow({
         <div className="mb-1 flex items-center justify-between">
           <StatusBadge status={segment.status} />
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => onHistory(segment)}
+              title="История версий перевода"
+              className="text-xs text-zinc-400 hover:text-violet-600"
+            >
+              🕘
+            </button>
             <button
               onClick={() => onCompare(segment)}
               title="Сравнить перевод этого сегмента на разных моделях"
@@ -137,6 +147,7 @@ export function ChapterEditor({
   const [runId, setRunId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [compareSeg, setCompareSeg] = useState<api.SegmentView | null>(null)
+  const [historySeg, setHistorySeg] = useState<api.SegmentView | null>(null)
   const esRef = useRef<EventSource | null>(null)
 
   async function reload() {
@@ -357,6 +368,7 @@ export function ChapterEditor({
             }
             onRetranslate={(segmentId) => void translate('segment', segmentId)}
             onCompare={(s) => setCompareSeg(s)}
+            onHistory={(s) => setHistorySeg(s)}
           />
         ))}
       </div>
@@ -374,6 +386,17 @@ export function ChapterEditor({
               /* surfaced elsewhere */
             }
             setCompareSeg(null)
+          }}
+        />
+      )}
+
+      {historySeg && (
+        <VersionsModal
+          segment={historySeg}
+          onClose={() => setHistorySeg(null)}
+          onRestored={(updated) => {
+            setSegments((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
+            setHistorySeg(null)
           }}
         />
       )}

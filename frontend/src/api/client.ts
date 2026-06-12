@@ -260,6 +260,21 @@ export const saveTranslation = (segmentId: number, content: string) =>
     body: JSON.stringify({ content }),
   })
 
+// --- Version history (Stage 6.1) ---
+
+export interface VersionInfo {
+  version_no: number
+  content: string
+  note: string | null
+  created_at: string
+}
+
+export const getVersions = (segmentId: number) =>
+  request<VersionInfo[]>(`/segments/${segmentId}/versions`)
+
+export const restoreVersion = (segmentId: number, versionNo: number) =>
+  request<SegmentView>(`/segments/${segmentId}/restore/${versionNo}`, { method: 'POST' })
+
 export const startRun = (req: StartRunRequest) =>
   request<{ run_id: number }>('/translation/runs', {
     method: 'POST',
