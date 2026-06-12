@@ -38,6 +38,16 @@ dependencies = [
     "pymupdf>=1.27.2.3",
 ]
 
+[project.optional-dependencies]
+# OCR engines are heavy (ONNX runtime / model files) and optional at runtime — the
+# engines lazily import these and report unavailability if missing. Bundle them in the
+# packaged build; dev installs them with `uv sync --extra ocr`.
+ocr = [
+    "rapidocr-onnxruntime>=1.3",
+    "pytesseract>=0.3.10",
+    "pillow>=10.0",
+]
+
 [project.scripts]
 hnt-api = "hnt.api.run:main"
 hnt = "hnt.desktop:main"
@@ -99,7 +109,16 @@ mypy_path = "src"
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = ["webview.*", "ebooklib.*", "striprtf.*", "fitz.*"]
+module = [
+    "webview.*",
+    "ebooklib.*",
+    "striprtf.*",
+    "fitz.*",
+    "rapidocr_onnxruntime.*",
+    "pytesseract.*",
+    "PIL.*",
+    "numpy",
+]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------

@@ -9,6 +9,7 @@ import { EntitiesPanel } from '../components/EntitiesPanel'
 import { TranslationSettings } from '../components/TranslationSettings'
 import { CharactersPanel } from '../components/CharactersPanel'
 import { QaPanel } from '../components/QaPanel'
+import { OcrModal } from '../components/OcrModal'
 
 export function ProjectPage() {
   const current = useAppStore((s) => s.current)
@@ -22,6 +23,7 @@ export function ProjectPage() {
   const [showSettings, setShowSettings] = useState(false)
   const [showCharacters, setShowCharacters] = useState(false)
   const [showQa, setShowQa] = useState(false)
+  const [ocr, setOcr] = useState<{ path?: string | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -73,7 +75,10 @@ export function ProjectPage() {
       setNotice(`Импортировано: ${res.chapters} глав, ${res.segments} сегментов.`)
       await reloadOutline()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось импортировать документ')
+      const msg = e instanceof Error ? e.message : 'Не удалось импортировать документ'
+      setError(msg)
+      // A scanned PDF has no text layer — offer OCR on the same file.
+      if (/OCR|скан/i.test(msg)) setOcr({ path })
     } finally {
       setBusy(false)
     }
@@ -197,6 +202,12 @@ export function ProjectPage() {
             </button>
           )}
           <button
+            onClick={() => setOcr({})}
+            className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+          >
+            OCR
+          </button>
+          <button
             onClick={() => void handleImport()}
             disabled={busy}
             className="rounded-md bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
@@ -205,6 +216,19 @@ export function ProjectPage() {
           </button>
         </div>
       </div>
+
+      {ocr && (
+        <OcrModal
+          initialPath={ocr.path}
+          onClose={() => setOcr(null)}
+          onDone={(chapters, segments) => {
+            setOcr(null)
+            setError(null)
+            setNotice(`Распознано: ${chapters} глав, ${segments} сегментов.`)
+            void reloadOutline()
+          }}
+        />
+      )}
 
       {error && (
         <div className="mb-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">

@@ -154,6 +154,35 @@ export const importDocument = (path: string) =>
 
 export const getOutline = () => request<ChapterOutline[]>('/projects/outline')
 
+// --- OCR (Stage 5.6) ---
+
+export interface OcrEngineInfo {
+  name: string
+  available: boolean
+}
+
+export interface OcrStatus {
+  status: string
+  done: number
+  total: number
+  chapters: number
+  segments: number
+  error: string | null
+}
+
+export const listOcrEngines = () => request<OcrEngineInfo[]>('/ocr/engines')
+
+export const startOcrImport = (path: string, engine: string | null) =>
+  request<{ job_id: number }>('/ocr/import', {
+    method: 'POST',
+    body: JSON.stringify({ path, engine }),
+  })
+
+export const cancelOcrImport = (jobId: number) =>
+  request<{ cancelled: boolean }>(`/ocr/import/${jobId}/cancel`, { method: 'POST' })
+
+export const ocrEventsUrl = (jobId: number) => `/api/ocr/import/${jobId}/events`
+
 export const exportDocument = (path: string) =>
   request<{ path: string }>('/projects/export', {
     method: 'POST',
