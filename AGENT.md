@@ -218,6 +218,13 @@ Context Builder reads both with glossary first; (3) import/export formats are CS
   or by process name (`HyperNovelTranslator`, `hnt`). `uv sync`/PyInstaller fail if the app
   exe is still running.
 - Vite dev binds IPv6 `::1` — use `http://localhost:5173`, not `127.0.0.1`.
+- **Sandbox vs real app data (critical for debugging):** the assistant's Bash/PowerShell tools
+  run inside the Claude desktop app's MSIX sandbox, where `%APPDATA%` is virtualized to
+  `…\AppData\Local\Packages\Claude_*\LocalCache\Roaming\…`. So `uv run hnt-api`/`uv run hnt`
+  launched from the tools read a DIFFERENT `app.db` than the user's `start.bat` (launched
+  normally, outside the sandbox → real `%APPDATA%\Roaming\…`). A feature can "work for the
+  assistant" (sandbox DB) but show empty for the user (real DB). Diagnose via an in-app probe
+  (SettingsPage "Диагностика" button), not by reading the DB from the tools.
 - LM Studio: use provider type **OpenAI** with Base URL ending in **`/v1`** (its OpenAI-
   compatible surface), NOT `/api/v1` (native API has no `/chat/completions`).
 - Translation runs continue server-side regardless of UI; don't double-start.
