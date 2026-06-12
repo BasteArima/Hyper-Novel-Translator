@@ -94,6 +94,7 @@ def build_system_prompt(
     target_lang: str,
     mode: str,
     style_params: dict[str, object],
+    style_profile: dict[str, object] | None = None,
 ) -> str:
     parts = [_BASE.format(source=language_name(source_lang), target=language_name(target_lang))]
     try:
@@ -105,6 +106,11 @@ def build_system_prompt(
     style = render_style_directives(style_params)
     if style:
         parts.append(style)
+    summary = (style_profile or {}).get("summary")
+    if isinstance(summary, str) and summary.strip():
+        parts.append(
+            "Detected style profile (keep consistent across the whole book): " + summary.strip()
+        )
     parts.append(
         "Output only the translation. Preserve the [N] numbering exactly, one entry per "
         "source segment, in the same order, with no commentary or extra text."

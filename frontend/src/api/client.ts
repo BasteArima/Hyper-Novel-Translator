@@ -365,6 +365,20 @@ export const deleteCharacter = (id: number) =>
 export const seedCharacters = () =>
   request<{ created: number }>('/characters/seed', { method: 'POST' })
 
+// --- Style Analyzer ---
+
+export interface StyleProfile {
+  summary: string | null
+}
+
+export const getStyleProfile = () => request<StyleProfile>('/style')
+
+export const analyzeStyle = (provider_id: number, model: string) =>
+  request<StyleProfile>('/style/analyze', {
+    method: 'POST',
+    body: JSON.stringify({ provider_id, model }),
+  })
+
 export const getPrices = () => request<PriceRow[]>('/settings/prices')
 
 export const setPrice = (model: string, input_per_m: number, output_per_m: number) =>

@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
 import * as api from '../api/client'
+import { PROVIDER_LABELS } from '../api/client'
+
+const inputCls =
+  'rounded border border-zinc-300 bg-white px-2 py-1 text-sm outline-none focus:border-violet-500 dark:border-zinc-600 dark:bg-zinc-800'
 
 const MODES: { value: string; label: string }[] = [
   { value: 'literal', label: 'Дословный' },
@@ -23,6 +27,11 @@ export function TranslationSettings({ onBack }: { onBack: () => void }) {
   const [mode, setMode] = useState('literary')
   const [params, setParams] = useState<Record<string, number>>({})
   const [saved, setSaved] = useState(false)
+  const [providers, setProviders] = useState<api.ProviderInfo[]>([])
+  const [providerId, setProviderId] = useState<number | null>(null)
+  const [model, setModel] = useState('')
+  const [profile, setProfile] = useState<string | null>(null)
+  const [analyzing, setAnalyzing] = useState(false)
 
   useEffect(() => {
     api
@@ -32,7 +41,30 @@ export function TranslationSettings({ onBack }: { onBack: () => void }) {
         setParams(s.style_params ?? {})
       })
       .catch(() => {})
+    api.getStyleProfile().then((p) => setProfile(p.summary)).catch(() => {})
+    api
+      .listProviders()
+      .then((ps) => {
+        setProviders(ps)
+        const first = ps[0]
+        if (first) {
+          setProviderId(first.id)
+          setModel(first.default_model ?? 'claude-opus-4-8')
+        }
+      })
+      .catch(() => {})
   }, [])
+
+  async function analyze() {
+    if (providerId == null) return
+    setAnalyzing(true)
+    try {
+      const p = await api.analyzeStyle(providerId, model)
+      setProfile(p.summary)
+    } finally {
+      setAnalyzing(false)
+    }
+  }
 
   function flashSaved() {
     setSaved(true)
@@ -63,6 +95,52 @@ export function TranslationSettings({ onBack }: { onBack: () => void }) {
         </button>
         <h2 className="text-lg font-semibold">Настройки перевода</h2>
         {saved && <span className="text-xs text-emerald-600">сохранено ✓</span>}
+      </div>
+
+      <div className="mb-5 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
+        <div className="mb-2 text-sm font-medium">Авто-анализ стиля</div>
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <select
+            className={inputCls}
+            value={providerId ?? ''}
+            onChange={(e) => {
+              const id = Number(e.target.value)
+              setProviderId(id)
+              const p = providers.find((x) => x.id === id)
+              if (p?.default_model) setModel(p.default_model)
+            }}
+          >
+            {providers.length === 0 && <option value="">нет провайдеров</option>}
+            {providers.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} · {PROVIDER_LABELS[p.provider_type]}
+              </option>
+            ))}
+          </select>
+          <input
+            className={`${inputCls} w-48`}
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            placeholder="модель"
+          />
+          <button
+            onClick={() => void analyze()}
+            disabled={analyzing}
+            className="rounded-md bg-violet-600 px-3 py-1 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
+          >
+            {analyzing ? 'Анализ…' : 'Проанализировать стиль'}
+          </button>
+        </div>
+        {profile ? (
+          <p className="whitespace-pre-wrap rounded border border-zinc-200 bg-zinc-50 p-2 text-sm dark:border-zinc-700 dark:bg-zinc-800/50">
+            {profile}
+          </p>
+        ) : (
+          <p className="text-xs text-zinc-400">
+            Профиль не определён. Анализатор оценит жанр, тип повествования, формальность и
+            тон — они будут учитываться при переводе.
+          </p>
+        )}
       </div>
 
       <div className="mb-5 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">

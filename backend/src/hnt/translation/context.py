@@ -54,6 +54,7 @@ class BuildContext:
     target_lang: str
     mode: str
     style_params: dict[str, object] = field(default_factory=dict)
+    style_profile: dict[str, object] = field(default_factory=dict)
     summary: str | None = None
     prior_pairs: list[PriorPair] = field(default_factory=list)
     tm_entries: list[TMEntry] = field(default_factory=list)
@@ -125,6 +126,7 @@ def build_translation_request(
         target_lang=ctx.target_lang,
         mode=ctx.mode,
         style_params=ctx.style_params,
+        style_profile=ctx.style_profile,
     )
 
     batch_block = (

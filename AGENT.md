@@ -154,7 +154,12 @@ feature maps into the stages below — keep this list as the master scope checkl
   (characters/places/orgs/terms/items/magic/events/world), glossary with "do not translate",
   CSV/JSON import-export, LLM entity auto-extraction (freq-prefiltered), approval screen,
   auto-apply book-wide + editor highlight, wire into Context Builder. Detailed below.
-- **Stage 3 — Style & modes.** IN PROGRESS (**3.1, 3.2 done**). 3.1: translation-settings
+- **Stage 3 — Style & modes. DONE** (3.1–3.4). 3.4: Style Analyzer — `style/analyzer.py`
+  runs one LLM pass over a book sample → `Project.style_profile` (`{summary}`), injected into
+  the system prompt (`prompts.build_system_prompt(style_profile=...)`); `routes/style.py`
+  (`/style`, `/style/analyze` — a direct awaited call, NOT a background/SSE job to stay lean),
+  triggered from the "Стиль" panel.
+- **Stage 3 detail (history).** 3.1: translation-settings
   UI/API (mode + style sliders → `Project`, flow into the system prompt;
   `projects/settings_service.py`, `/projects/settings`, `TranslationSettings.tsx`).
   3.2: character cards — `CharacterCard` model (schema v5), `characters/service.py`

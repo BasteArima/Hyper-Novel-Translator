@@ -177,6 +177,7 @@ async def execute_run(
         assert project is not None
         source_lang, target_lang = project.source_lang, project.target_lang
         mode, style_params = project.translation_mode, dict(project.style_params)
+        style_profile = dict(project.style_profile)
         tm_entries = [
             TMEntry(source=e.source, target=e.target)
             for e in session.query(TranslationMemory).all()
@@ -217,6 +218,7 @@ async def execute_run(
                     target_lang=target_lang,
                     mode=mode,
                     style_params=style_params,
+                    style_profile=style_profile,
                     summary=summary,
                     prior_pairs=accum.recent[-config.prior_pairs_count :],
                     tm_entries=tm_entries,
