@@ -221,6 +221,8 @@ Context Builder reads both with glossary first; (3) import/export formats are CS
 - LM Studio: use provider type **OpenAI** with Base URL ending in **`/v1`** (its OpenAI-
   compatible surface), NOT `/api/v1` (native API has no `/chat/completions`).
 - Translation runs continue server-side regardless of UI; don't double-start.
+- `desktop.main()` calls `os._exit(0)` after `webview.start()` returns so closing the window
+  hard-terminates the process (server thread + WebView2 threads) and the launching console.
 - mypy strict: annotate JSON columns as `Mapped[dict[str, Any]]`; passing `**dict[str,Any]`
   to the openai SDK typechecks (no ignore needed). Tests use `cast(AsyncAnthropic, fake)`.
 - ruff prefers ternaries (SIM108) and `contextlib.suppress` (SIM105); the React

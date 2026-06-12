@@ -160,6 +160,12 @@ def main() -> None:
     api._attach(window)
     webview.start()
 
+    # The window has closed. Hard-exit so nothing lingers — the uvicorn server
+    # thread and any native WebView2 threads are terminated immediately, and the
+    # launching console (start.bat) returns and closes.
+    log.info("desktop.window_closed")
+    os._exit(0)
+
 
 if __name__ == "__main__":
     main()
