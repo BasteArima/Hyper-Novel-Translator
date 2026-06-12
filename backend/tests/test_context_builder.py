@@ -5,6 +5,7 @@ from __future__ import annotations
 from hnt.db.project_models import TranslationMode
 from hnt.translation.context import (
     BuildContext,
+    GlossaryItem,
     PriorPair,
     SegmentInput,
     TMEntry,
@@ -55,6 +56,26 @@ def test_build_request_numbers_and_includes_glossary() -> None:
     assert "Harry → Гарри" in request.user
     assert "Summary of previous chapters" in request.user
     assert "Здравствуйте." in request.user
+
+
+def test_glossary_priority_and_keep_original() -> None:
+    ctx = BuildContext(
+        source_lang="en",
+        target_lang="ru",
+        mode=TranslationMode.LITERARY.value,
+        tm_entries=[TMEntry("Harry", "Гарри-TM")],  # overridden by glossary
+        glossary=[
+            GlossaryItem("Harry", "Гарри"),
+            GlossaryItem("Acme", "", keep_original=True),
+        ],
+    )
+    segments = [SegmentInput(0, "Harry visited Acme.")]
+    request = build_translation_request(ctx, segments)
+
+    assert "Harry → Гарри" in request.user
+    assert "Гарри-TM" not in request.user  # glossary wins over TM
+    assert "Keep verbatim" in request.user
+    assert "Acme" in request.user
 
 
 def test_tiny_budget_keeps_batch_drops_context() -> None:

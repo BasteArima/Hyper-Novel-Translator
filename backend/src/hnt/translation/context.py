@@ -26,6 +26,13 @@ class TMEntry:
 
 
 @dataclass(frozen=True)
+class GlossaryItem:
+    source: str
+    target: str
+    keep_original: bool = False
+
+
+@dataclass(frozen=True)
 class PriorPair:
     source: str
     target: str
@@ -40,6 +47,7 @@ class BuildContext:
     summary: str | None = None
     prior_pairs: list[PriorPair] = field(default_factory=list)
     tm_entries: list[TMEntry] = field(default_factory=list)
+    glossary: list[GlossaryItem] = field(default_factory=list)
     context_token_budget: int = 12000
 
 
@@ -56,9 +64,17 @@ def estimate_tokens(text: str) -> int:
 
 
 def relevant_tm(entries: list[TMEntry], segments: list[SegmentInput]) -> list[TMEntry]:
-    """Keep only glossary entries whose source appears in the batch."""
+    """Keep only TM entries whose source appears in the batch."""
     haystack = "\n".join(s.text for s in segments).lower()
     return [e for e in entries if e.source.lower() in haystack]
+
+
+def relevant_glossary(
+    items: list[GlossaryItem], segments: list[SegmentInput]
+) -> list[GlossaryItem]:
+    """Keep only glossary items whose source appears in the batch."""
+    haystack = "\n".join(s.text for s in segments).lower()
+    return [g for g in items if g.source.lower() in haystack]
 
 
 def _numbered_batch(segments: list[SegmentInput]) -> str:
@@ -79,11 +95,22 @@ def build_translation_request(
         "Translate the following segments, preserving the [N] numbering. "
         "Return only the translations in the format `[N] text`.\n\n" + _numbered_batch(segments)
     )
-    glossary = relevant_tm(ctx.tm_entries, segments)
-    glossary_block = ""
-    if glossary:
-        lines = "\n".join(f"- {e.source} → {e.target}" for e in glossary)
-        glossary_block = "## Glossary (use these translations exactly)\n" + lines + "\n\n"
+    # Glossary takes priority over translation memory; "keep verbatim" listed apart.
+    gloss = relevant_glossary(ctx.glossary, segments)
+    covered = {g.source.lower() for g in gloss}
+    keep = [g.source for g in gloss if g.keep_original]
+    translated = [f"- {g.source} → {g.target}" for g in gloss if g.target and not g.keep_original]
+    translated += [
+        f"- {e.source} → {e.target}"
+        for e in relevant_tm(ctx.tm_entries, segments)
+        if e.source.lower() not in covered
+    ]
+    parts: list[str] = []
+    if translated:
+        parts.append("## Glossary (use these translations exactly)\n" + "\n".join(translated))
+    if keep:
+        parts.append("## Keep verbatim — do not translate\n" + ", ".join(keep))
+    glossary_block = "\n\n".join(parts) + "\n\n" if parts else ""
 
     # Mandatory parts first; spend the rest of the budget on summary + prior pairs.
     mandatory = glossary_block + batch_block

@@ -118,6 +118,29 @@ def delete_glossary(maker: sessionmaker[Session], entry_id: int) -> None:
         session.delete(row)
 
 
+def upsert_glossary(
+    maker: sessionmaker[Session],
+    *,
+    source: str,
+    target: str = "",
+    keep_original: bool = False,
+    category: str = EntityType.TERM.value,
+    note: str | None = None,
+) -> tuple[GlossaryView, bool]:
+    """Insert or update by (source, category). Returns (view, created)."""
+    with maker.begin() as session:
+        row = session.query(GlossaryEntry).filter_by(source=source, category=category).one_or_none()
+        created = row is None
+        if row is None:
+            row = GlossaryEntry(source=source, category=category)
+            session.add(row)
+        row.target = target
+        row.keep_original = keep_original
+        row.note = note
+        session.flush()
+        return _g_view(row), created
+
+
 # --------------------------------------------------------------------------
 # Knowledge entities
 # --------------------------------------------------------------------------

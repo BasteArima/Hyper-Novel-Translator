@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from hnt.db.project_models import (
     Chapter,
+    GlossaryEntry,
     Project,
     RunStatus,
     Segment,
@@ -23,6 +24,7 @@ from hnt.providers.llm.base import TranslationProvider
 from hnt.translation.chunking import chunk_segments
 from hnt.translation.context import (
     BuildContext,
+    GlossaryItem,
     PriorPair,
     SegmentInput,
     TMEntry,
@@ -177,6 +179,10 @@ async def execute_run(
             TMEntry(source=e.source, target=e.target)
             for e in session.query(TranslationMemory).all()
         ]
+        glossary_items = [
+            GlossaryItem(source=g.source, target=g.target, keep_original=g.keep_original)
+            for g in session.query(GlossaryEntry).all()
+        ]
         _update_run_row(session, run_id, RunStatus.RUNNING, accum)
         session.commit()
         progress(_to_update(RunStatus.RUNNING.value, accum))
@@ -201,6 +207,7 @@ async def execute_run(
                     summary=summary,
                     prior_pairs=accum.recent[-config.prior_pairs_count :],
                     tm_entries=tm_entries,
+                    glossary=glossary_items,
                     context_token_budget=config.context_token_budget,
                 )
                 result = await translate_batch(

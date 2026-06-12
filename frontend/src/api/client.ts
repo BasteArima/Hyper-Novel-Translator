@@ -234,6 +234,44 @@ export interface PriceRow {
 
 export const getStats = () => request<BookStats>('/projects/stats')
 
+// --- Glossary ---
+
+export interface GlossaryEntry {
+  id: number
+  source: string
+  target: string
+  keep_original: boolean
+  category: string
+  note: string | null
+}
+
+export const listGlossary = () => request<GlossaryEntry[]>('/glossary')
+
+export const addGlossary = (data: {
+  source: string
+  target?: string
+  keep_original?: boolean
+  category?: string
+  note?: string | null
+}) => request<GlossaryEntry>('/glossary', { method: 'POST', body: JSON.stringify(data) })
+
+export const updateGlossary = (
+  id: number,
+  data: { target?: string; keep_original?: boolean; note?: string | null },
+) => request<GlossaryEntry>(`/glossary/${id}`, { method: 'PUT', body: JSON.stringify(data) })
+
+export const deleteGlossary = (id: number) =>
+  request<void>(`/glossary/${id}`, { method: 'DELETE' })
+
+export const exportGlossary = (path: string) =>
+  request<{ count: number }>('/glossary/export', { method: 'POST', body: JSON.stringify({ path }) })
+
+export const importGlossary = (path: string) =>
+  request<{ added: number; updated: number }>('/glossary/import', {
+    method: 'POST',
+    body: JSON.stringify({ path }),
+  })
+
 export const getPrices = () => request<PriceRow[]>('/settings/prices')
 
 export const setPrice = (model: string, input_per_m: number, output_per_m: number) =>
