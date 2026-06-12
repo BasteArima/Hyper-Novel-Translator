@@ -10,6 +10,7 @@ from hnt.db.project_models import SegmentKind
 from hnt.importing.epub_import import parse_epub
 from hnt.importing.fb2_import import parse_fb2
 from hnt.importing.html_import import parse_html
+from hnt.importing.rtf_import import parse_rtf
 
 
 def test_parse_html_splits_chapters(tmp_path: Path) -> None:
@@ -47,6 +48,17 @@ def test_parse_fb2_sections_become_chapters(tmp_path: Path) -> None:
     # The notes body must be skipped.
     all_text = " ".join(s.text for c in book.chapters for s in c.segments)
     assert "сноска" not in all_text
+
+
+def test_parse_rtf_segments(tmp_path: Path) -> None:
+    rtf = r"{\rtf1\ansi Chapter 1\par\par First paragraph.\par\par Second paragraph.\par}"
+    path = tmp_path / "b.rtf"
+    path.write_text(rtf, encoding="utf-8")
+    book = parse_rtf(path)
+    assert book.chapters[0].title == "Chapter 1"
+    texts = [s.text for s in book.chapters[0].segments]
+    assert "First paragraph." in texts
+    assert "Second paragraph." in texts
 
 
 def test_parse_epub_chapter_per_document(tmp_path: Path) -> None:

@@ -111,7 +111,7 @@ class NativeApi:
         result = self._window.create_file_dialog(
             webview.OPEN_DIALOG,
             file_types=(
-                "Книги и документы (*.txt;*.md;*.docx;*.html;*.htm;*.xhtml;*.epub;*.fb2)",
+                "Книги и документы (*.txt;*.md;*.docx;*.rtf;*.html;*.htm;*.xhtml;*.epub;*.fb2)",
                 "All files (*.*)",
             ),
         )

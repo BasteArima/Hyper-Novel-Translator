@@ -20,6 +20,7 @@ from hnt.importing.epub_import import parse_epub
 from hnt.importing.fb2_import import parse_fb2
 from hnt.importing.html_import import parse_html
 from hnt.importing.model import ParsedBook
+from hnt.importing.rtf_import import parse_rtf
 from hnt.importing.txt import parse_txt
 
 _PLAIN_EXTS = (".txt", ".md", ".markdown", ".text")
@@ -54,6 +55,7 @@ register_importer((".docx",), parse_docx)
 register_importer((".html", ".htm", ".xhtml"), parse_html)
 register_importer((".epub",), parse_epub)
 register_importer((".fb2",), parse_fb2)
+register_importer((".rtf",), parse_rtf)
 
 
 def import_book(book: ParsedBook, maker: sessionmaker[Session]) -> tuple[int, int]:
