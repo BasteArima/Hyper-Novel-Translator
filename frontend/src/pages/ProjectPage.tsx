@@ -2,13 +2,16 @@ import { useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useAppStore } from '../store/appStore'
 import * as api from '../api/client'
-import { pickImportFile } from '../api/native'
+import { pickExportFile, pickImportFile } from '../api/native'
+import { ChapterEditor } from '../components/ChapterEditor'
 
 export function ProjectPage() {
   const current = useAppStore((s) => s.current)
   const navigate = useNavigate()
 
   const [outline, setOutline] = useState<api.ChapterOutline[]>([])
+  const [stats, setStats] = useState<api.BookStats | null>(null)
+  const [selected, setSelected] = useState<api.ChapterOutline | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -19,6 +22,7 @@ export function ProjectPage() {
     } catch {
       setOutline([])
     }
+    api.getStats().then(setStats).catch(() => setStats(null))
   }
 
   useEffect(() => {
@@ -30,8 +34,23 @@ export function ProjectPage() {
       .getOutline()
       .then((o) => setOutline(o))
       .catch(() => setOutline([]))
+    api.getStats().then(setStats).catch(() => setStats(null))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current])
+
+  async function handleExport() {
+    const safeTitle = (current?.title ?? 'translation').replace(/[\\/:*?"<>|]/g, '_')
+    const path = await pickExportFile(`${safeTitle}.docx`)
+    if (!path) return
+    setError(null)
+    setNotice(null)
+    try {
+      const res = await api.exportDocument(path)
+      setNotice(`Экспортировано: ${res.path}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не удалось экспортировать')
+    }
+  }
 
   async function handleImport() {
     const path = await pickImportFile()
@@ -52,6 +71,20 @@ export function ProjectPage() {
 
   if (!current) return null
 
+  if (selected) {
+    return (
+      <div className="mx-auto max-w-5xl">
+        <ChapterEditor
+          chapter={selected}
+          onBack={() => {
+            setSelected(null)
+            void reloadOutline()
+          }}
+        />
+      </div>
+    )
+  }
+
   const totalSegments = outline.reduce((sum, c) => sum + c.segment_count, 0)
 
   return (
@@ -63,13 +96,23 @@ export function ProjectPage() {
             {current.source_lang} → {current.target_lang}
           </div>
         </div>
-        <button
-          onClick={() => void handleImport()}
-          disabled={busy}
-          className="shrink-0 rounded-md bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
-        >
-          {busy ? 'Импорт…' : '+ Импортировать книгу'}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {outline.length > 0 && (
+            <button
+              onClick={() => void handleExport()}
+              className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+            >
+              Экспорт
+            </button>
+          )}
+          <button
+            onClick={() => void handleImport()}
+            disabled={busy}
+            className="rounded-md bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
+          >
+            {busy ? 'Импорт…' : '+ Импортировать книгу'}
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -92,26 +135,51 @@ export function ProjectPage() {
         </div>
       ) : (
         <>
+          {stats && (
+            <div className="mb-3 grid grid-cols-2 gap-2 rounded-lg border border-zinc-200 p-3 text-sm sm:grid-cols-4 dark:border-zinc-700">
+              <div>
+                <div className="text-xs text-zinc-400">Переведено</div>
+                <div className="font-medium">
+                  {stats.segments_translated}/{stats.segments_total}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-zinc-400">Токены (in/out)</div>
+                <div className="font-medium">
+                  {stats.prompt_tokens.toLocaleString()} / {stats.completion_tokens.toLocaleString()}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-zinc-400">Стоимость</div>
+                <div className="font-medium">${stats.cost.toFixed(4)}</div>
+              </div>
+              <div>
+                <div className="text-xs text-zinc-400">Прогноз книги</div>
+                <div className="font-medium">${stats.projected_total_cost.toFixed(4)}</div>
+              </div>
+            </div>
+          )}
           <div className="mb-2 text-sm text-zinc-500">
             {outline.length} глав · {totalSegments} сегментов
           </div>
           <ol className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
             {outline.map((ch) => (
-              <li
-                key={ch.id}
-                className="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
-              >
-                <span className="truncate">
-                  <span className="mr-2 text-zinc-400">{ch.position + 1}.</span>
-                  {ch.title ?? <span className="text-zinc-400">Без названия</span>}
-                </span>
-                <span className="shrink-0 text-xs text-zinc-400">{ch.segment_count} сегм.</span>
+              <li key={ch.id}>
+                <button
+                  onClick={() => setSelected(ch)}
+                  className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                >
+                  <span className="truncate">
+                    <span className="mr-2 text-zinc-400">{ch.position + 1}.</span>
+                    {ch.title ?? <span className="text-zinc-400">Без названия</span>}
+                  </span>
+                  <span className="shrink-0 text-xs text-zinc-400">
+                    {ch.segment_count} сегм. ›
+                  </span>
+                </button>
               </li>
             ))}
           </ol>
-          <div className="mt-4 rounded-lg border border-dashed border-zinc-300 p-4 text-center text-xs text-zinc-400 dark:border-zinc-700">
-            Редактор перевода (оригинал ↔ перевод) появится в задаче 1.6
-          </div>
         </>
       )}
     </div>

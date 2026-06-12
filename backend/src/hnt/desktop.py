@@ -116,6 +116,17 @@ class NativeApi:
             return str(result[0]) if result else None
         return str(result) if result else None
 
+    def pick_export_file(self, default_name: str = "translation.docx") -> str | None:
+        assert self._window is not None
+        result = self._window.create_file_dialog(
+            webview.SAVE_DIALOG,
+            save_filename=default_name,
+            file_types=("Word (*.docx)", "Text (*.txt)", "All files (*.*)"),
+        )
+        if isinstance(result, list | tuple):
+            return str(result[0]) if result else None
+        return str(result) if result else None
+
 
 def main() -> None:
     _configure_frozen_env()

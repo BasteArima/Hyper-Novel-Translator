@@ -22,6 +22,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging(debug=settings.debug, level=settings.log_level)
     log = get_logger("hnt.api")
     migrate_app_db()
+    from hnt.settings.prices import reload_runtime
+
+    reload_runtime()  # apply user price overrides to the in-memory pricing table
     log.info("api.startup", version=__version__, app_data_dir=str(app_data_dir()))
     yield
     log.info("api.shutdown")
@@ -46,11 +49,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
-    from hnt.api.routes import health, projects, providers
+    from hnt.api.routes import (
+        content,
+        health,
+        projects,
+        providers,
+        translation,
+    )
+    from hnt.api.routes import (
+        settings as settings_routes,
+    )
 
     app.include_router(health.router, prefix="/api")
     app.include_router(projects.router, prefix="/api")
     app.include_router(providers.router, prefix="/api")
+    app.include_router(translation.router, prefix="/api")
+    app.include_router(content.router, prefix="/api")
+    app.include_router(settings_routes.router, prefix="/api")
 
     # Serve the built frontend (prod / packaged). Mounted last so /api/* wins.
     # html=True makes "/" return index.html. In dev the Vite server is used instead.

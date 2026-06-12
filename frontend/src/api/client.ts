@@ -153,3 +153,88 @@ export const importDocument = (path: string) =>
   })
 
 export const getOutline = () => request<ChapterOutline[]>('/projects/outline')
+
+export const exportDocument = (path: string) =>
+  request<{ path: string }>('/projects/export', {
+    method: 'POST',
+    body: JSON.stringify({ path }),
+  })
+
+// --- Editor: segments, edits, translation runs ---
+
+export interface SegmentView {
+  id: number
+  position: number
+  kind: string
+  source_text: string
+  status: string
+  translation: string | null
+  translation_id: number | null
+}
+
+export interface RunStatus {
+  status: string
+  segments_total: number
+  segments_done: number
+  prompt_tokens: number
+  completion_tokens: number
+  cost: number
+  current_chapter_id: number | null
+  error: string | null
+}
+
+export interface StartRunRequest {
+  scope: 'book' | 'chapter' | 'segment'
+  target_id?: number | null
+  provider_id: number
+  model: string
+}
+
+export const getChapterSegments = (chapterId: number) =>
+  request<SegmentView[]>(`/chapters/${chapterId}/segments`)
+
+export const saveTranslation = (segmentId: number, content: string) =>
+  request<SegmentView>(`/segments/${segmentId}/translation`, {
+    method: 'PUT',
+    body: JSON.stringify({ content }),
+  })
+
+export const startRun = (req: StartRunRequest) =>
+  request<{ run_id: number }>('/translation/runs', {
+    method: 'POST',
+    body: JSON.stringify(req),
+  })
+
+export const cancelRun = (runId: number) =>
+  request<{ cancelled: boolean }>(`/translation/runs/${runId}/cancel`, { method: 'POST' })
+
+// Absolute path from origin — used directly by EventSource (SSE).
+export const runEventsUrl = (runId: number) => `/api/translation/runs/${runId}/events`
+
+// --- Stats & pricing ---
+
+export interface BookStats {
+  segments_total: number
+  segments_translated: number
+  prompt_tokens: number
+  completion_tokens: number
+  cost: number
+  projected_total_cost: number
+}
+
+export interface PriceRow {
+  model: string
+  input_per_m: number
+  output_per_m: number
+  overridden: boolean
+}
+
+export const getStats = () => request<BookStats>('/projects/stats')
+
+export const getPrices = () => request<PriceRow[]>('/settings/prices')
+
+export const setPrice = (model: string, input_per_m: number, output_per_m: number) =>
+  request<PriceRow[]>('/settings/prices', {
+    method: 'PUT',
+    body: JSON.stringify({ model, input_per_m, output_per_m }),
+  })

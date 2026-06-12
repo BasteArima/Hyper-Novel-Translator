@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import * as api from '../api/client'
 import { PROVIDER_LABELS, type ProviderType } from '../api/client'
+import { PricesEditor } from '../components/PricesEditor'
 
 const PROVIDER_TYPES = Object.keys(PROVIDER_LABELS) as ProviderType[]
 
@@ -215,6 +216,8 @@ export function SettingsPage() {
           Добавить
         </button>
       </div>
+
+      <PricesEditor />
     </div>
   )
 }

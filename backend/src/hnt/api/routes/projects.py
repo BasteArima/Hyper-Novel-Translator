@@ -5,11 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func
 
 from hnt import backup
 from hnt.db.project_models import Chapter, Segment
+from hnt.exporting.service import UnsupportedExportFormatError, export_book
 from hnt.importing.service import UnsupportedFormatError, import_book, parse_file
 from hnt.projects import recent
 from hnt.projects.manager import (
@@ -25,6 +26,7 @@ from hnt.projects.schemas import (
     ProjectOpen,
     RecentProjectInfo,
 )
+from hnt.stats.service import book_stats
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -97,6 +99,27 @@ async def import_document(data: ImportRequest) -> ImportResult:
     return ImportResult(chapters=chapters, segments=segments)
 
 
+class ExportRequest(BaseModel):
+    path: str
+
+
+@router.post("/export")
+async def export_document(data: ExportRequest) -> dict[str, str]:
+    try:
+        project = get_project_manager().require_current()
+    except NoProjectOpenError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No project open") from exc
+    target = Path(data.path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        export_book(project.sessionmaker, target)
+    except UnsupportedExportFormatError as exc:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, f"Unsupported export format: {exc}"
+        ) from exc
+    return {"path": str(target)}
+
+
 class ChapterOutline(BaseModel):
     id: int
     position: int
@@ -143,6 +166,26 @@ async def backup_current() -> BackupResult:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No project open") from exc
     dest = backup.create_backup(project.path)
     return BackupResult(path=str(dest))
+
+
+class BookStatsResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    segments_total: int
+    segments_translated: int
+    prompt_tokens: int
+    completion_tokens: int
+    cost: float
+    projected_total_cost: float
+
+
+@router.get("/stats", response_model=BookStatsResponse)
+async def project_stats() -> BookStatsResponse:
+    try:
+        project = get_project_manager().require_current()
+    except NoProjectOpenError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No project open") from exc
+    return BookStatsResponse.model_validate(book_stats(project.sessionmaker))
 
 
 @router.get("/backups", response_model=list[str])
