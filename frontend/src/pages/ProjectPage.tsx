@@ -84,6 +84,31 @@ export function ProjectPage() {
     }
   }
 
+  async function handleOverlay() {
+    const src = await pickImportFile()
+    if (!src) return
+    if (!src.toLowerCase().endsWith('.pdf')) {
+      setError('Для оверлея выберите исходный PDF.')
+      return
+    }
+    const out = await pickExportFile('overlay.pdf')
+    if (!out) return
+    const shrink = window.confirm(
+      'Если перевод не влезает в рамку: OK — ужать шрифт под рамку; Отмена — оставить шрифт и разрешить выход за рамку.',
+    )
+    setError(null)
+    setNotice(null)
+    try {
+      const r = await api.exportOverlay(src, out, shrink ? 'shrink' : 'spill')
+      let msg = `PDF-оверлей готов: страниц ${r.pages}, заменено блоков ${r.blocks_translated}.`
+      if (r.overflow_blocks) msg += ` Переполнено: ${r.overflow_blocks}.`
+      if (r.untranslated_left) msg += ` Не хватило переводов: ${r.untranslated_left} (порядок блоков не совпал?).`
+      setNotice(msg)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не удалось создать оверлей')
+    }
+  }
+
   async function handleBatchImport() {
     const paths = await pickImportFiles()
     if (paths.length === 0) return
@@ -221,6 +246,15 @@ export function ProjectPage() {
               className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
             >
               Экспорт
+            </button>
+          )}
+          {outline.length > 0 && (
+            <button
+              onClick={() => void handleOverlay()}
+              title="Наложить перевод на исходный PDF, сохранив вёрстку и картинки"
+              className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+            >
+              PDF-оверлей
             </button>
           )}
           <button

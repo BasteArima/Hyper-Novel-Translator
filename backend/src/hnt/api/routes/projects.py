@@ -186,6 +186,42 @@ async def export_document(data: ExportRequest) -> dict[str, str]:
     return {"path": str(target)}
 
 
+class OverlayRequest(BaseModel):
+    source_pdf: str
+    path: str
+    mode: str = "shrink"  # "shrink" | "spill"
+
+
+class OverlayReportModel(BaseModel):
+    path: str
+    pages: int
+    blocks_translated: int
+    overflow_blocks: int
+    untranslated_left: int
+
+
+@router.post("/export-overlay", response_model=OverlayReportModel)
+async def export_overlay_pdf(data: OverlayRequest) -> OverlayReportModel:
+    from hnt.overlay.service import OverlayError, export_overlay
+
+    try:
+        project = get_project_manager().require_current()
+    except NoProjectOpenError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No project open") from exc
+    target = Path(data.path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        report = export_overlay(
+            project.sessionmaker,
+            source_pdf=Path(data.source_pdf),
+            out=target,
+            mode=data.mode,
+        )
+    except OverlayError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    return OverlayReportModel(**vars(report))
+
+
 class ChapterOutline(BaseModel):
     id: int
     position: int

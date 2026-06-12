@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from hnt.db.project_models import Chapter, Segment, Translation
 from hnt.exporting.epub_export import render_epub
 from hnt.exporting.markup import render_html, render_markdown, render_rtf
+from hnt.exporting.pdf_export import render_pdf
 from hnt.exporting.types import Book
 
 Exporter = Callable[[Book, Path], None]
@@ -88,6 +89,7 @@ register_exporter((".md", ".markdown"), render_markdown)
 register_exporter((".html", ".htm", ".xhtml"), render_html)
 register_exporter((".rtf",), render_rtf)
 register_exporter((".epub",), render_epub)
+register_exporter((".pdf",), render_pdf)
 
 
 def export_book(maker: sessionmaker[Session], path: Path) -> None:

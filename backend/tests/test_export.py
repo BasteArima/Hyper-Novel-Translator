@@ -89,4 +89,4 @@ def test_export_epub_roundtrips(tmp_path: Path) -> None:
 def test_export_unsupported_format(tmp_path: Path) -> None:
     maker = _project(tmp_path / "b.hnt")
     with pytest.raises(UnsupportedExportFormatError):
-        export_book(maker, tmp_path / "out.pdf")  # type: ignore[arg-type]
+        export_book(maker, tmp_path / "out.zzz")  # type: ignore[arg-type]

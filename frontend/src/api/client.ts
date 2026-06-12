@@ -205,6 +205,20 @@ export const exportDocument = (path: string) =>
     body: JSON.stringify({ path }),
   })
 
+export interface OverlayReport {
+  path: string
+  pages: number
+  blocks_translated: number
+  overflow_blocks: number
+  untranslated_left: number
+}
+
+export const exportOverlay = (source_pdf: string, path: string, mode: 'shrink' | 'spill') =>
+  request<OverlayReport>('/projects/export-overlay', {
+    method: 'POST',
+    body: JSON.stringify({ source_pdf, path, mode }),
+  })
+
 // --- Editor: segments, edits, translation runs ---
 
 export interface SegmentView {

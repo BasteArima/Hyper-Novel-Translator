@@ -150,6 +150,7 @@ class NativeApi:
             file_types=(
                 "Word (*.docx)",
                 "EPUB (*.epub)",
+                "PDF (*.pdf)",
                 "HTML (*.html)",
                 "Markdown (*.md)",
                 "RTF (*.rtf)",

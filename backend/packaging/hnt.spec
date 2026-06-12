@@ -35,6 +35,7 @@ hiddenimports += ["hnt.db.app_models", "hnt.db.project_models"]
 # App data: Alembic migration scripts and the built frontend.
 datas += [
     (os.path.join(BACKEND, "src", "hnt", "db", "migrations"), "hnt/db/migrations"),
+    (os.path.join(BACKEND, "src", "hnt", "assets"), "hnt/assets"),
     (os.path.join(ROOT, "frontend", "dist"), "frontend_dist"),
 ]
 

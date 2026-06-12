@@ -17,3 +17,5 @@ package-lock.json text
 *.gif binary
 *.ico binary
 *.hnt binary
+*.ttf binary
+*.otf binary
