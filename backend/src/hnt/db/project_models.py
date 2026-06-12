@@ -28,7 +28,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from hnt.db.base import ProjectBase, TimestampMixin
 
-PROJECT_SCHEMA_VERSION = 5
+PROJECT_SCHEMA_VERSION = 6
 
 
 class SegmentKind(StrEnum):
@@ -84,6 +84,17 @@ class EntityType(StrEnum):
     MAGIC = "magic"
     EVENT = "event"
     WORLD = "world"
+
+
+class QAReportKind(StrEnum):
+    AI = "ai"
+    CONSISTENCY = "consistency"
+
+
+class QAIssueStatus(StrEnum):
+    OPEN = "open"
+    FIXED = "fixed"
+    IGNORED = "ignored"
 
 
 class Project(ProjectBase, TimestampMixin):
@@ -297,3 +308,47 @@ class CharacterCard(ProjectBase, TimestampMixin):
     speech: Mapped[str | None] = mapped_column(Text, default=None)
     personality: Mapped[str | None] = mapped_column(Text, default=None)
     notes: Mapped[str | None] = mapped_column(Text, default=None)
+
+
+class QAReport(ProjectBase, TimestampMixin):
+    """A saved quality-assurance report (AI review or consistency scan) — Stage 4.3."""
+
+    __tablename__ = "qa_report"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), default=QAReportKind.AI.value, index=True)
+    scope: Mapped[str] = mapped_column(String(20), default=RunScope.BOOK.value)
+    target_id: Mapped[int | None] = mapped_column(Integer, default=None)
+    provider: Mapped[str | None] = mapped_column(String(50), default=None)
+    model: Mapped[str | None] = mapped_column(String(200), default=None)
+    issues_total: Mapped[int] = mapped_column(Integer, default=0)
+
+    issues: Mapped[list[QAIssue]] = relationship(
+        back_populates="report",
+        cascade="all, delete-orphan",
+        order_by="QAIssue.id",
+    )
+
+
+class QAIssue(ProjectBase, TimestampMixin):
+    """A single finding within a :class:`QAReport`."""
+
+    __tablename__ = "qa_issue"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    report_id: Mapped[int] = mapped_column(
+        ForeignKey("qa_report.id", ondelete="CASCADE"), index=True
+    )
+    # Segment is referenced loosely: it may be deleted/re-imported after the report.
+    segment_id: Mapped[int | None] = mapped_column(Integer, default=None)
+    chapter_id: Mapped[int | None] = mapped_column(Integer, default=None)
+    segment_position: Mapped[int | None] = mapped_column(Integer, default=None)
+    chapter_title: Mapped[str | None] = mapped_column(String(500), default=None)
+    severity: Mapped[str] = mapped_column(String(20), default="medium")
+    category: Mapped[str] = mapped_column(String(100), default="general")
+    message: Mapped[str] = mapped_column(Text, default="")
+    source_excerpt: Mapped[str] = mapped_column(Text, default="")
+    target_excerpt: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default=QAIssueStatus.OPEN.value, index=True)
+
+    report: Mapped[QAReport] = relationship(back_populates="issues")

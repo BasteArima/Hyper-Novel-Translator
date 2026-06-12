@@ -14,8 +14,10 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from hnt.projects.manager import NoProjectOpenError, OpenProject, get_project_manager
+from hnt.qa import reports
 from hnt.qa.ai_review_manager import JobNotFoundError, get_ai_qa_manager
 from hnt.qa.consistency import check_consistency
+from hnt.qa.reports import NotFoundError
 
 router = APIRouter(prefix="/qa", tags=["qa"])
 
@@ -71,6 +73,7 @@ class AiQaStatus(BaseModel):
     done: int
     total: int
     issues_found: int
+    report_id: int | None = None
     error: str | None = None
 
 
@@ -133,3 +136,68 @@ async def review_events(job_id: int) -> StreamingResponse:
             yield f"data: {json.dumps(asdict(update))}\n\n"
 
     return StreamingResponse(stream(), media_type="text/event-stream")
+
+
+# --------------------------------------------------------------------------
+# 4.3 — Saved QA reports
+# --------------------------------------------------------------------------
+class ReportSummaryModel(BaseModel):
+    id: int
+    kind: str
+    scope: str
+    target_id: int | None
+    provider: str | None
+    model: str | None
+    issues_total: int
+    open_count: int
+    created_at: str
+
+
+class SavedIssueModel(BaseModel):
+    id: int
+    report_id: int
+    severity: str
+    category: str
+    message: str
+    segment_id: int | None
+    chapter_id: int | None
+    segment_position: int | None
+    chapter_title: str | None
+    source_excerpt: str
+    target_excerpt: str
+    status: str
+
+
+class IssueStatusUpdate(BaseModel):
+    status: str
+
+
+@router.get("/reports", response_model=list[ReportSummaryModel])
+async def list_reports() -> list[ReportSummaryModel]:
+    return [ReportSummaryModel(**vars(r)) for r in reports.list_reports(_project().sessionmaker)]
+
+
+@router.get("/reports/{report_id}/issues", response_model=list[SavedIssueModel])
+async def report_issues(report_id: int) -> list[SavedIssueModel]:
+    try:
+        rows = reports.get_report_issues(_project().sessionmaker, report_id)
+    except NotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Report not found") from exc
+    return [SavedIssueModel(**vars(i)) for i in rows]
+
+
+@router.put("/reports/issues/{issue_id}", response_model=SavedIssueModel)
+async def update_issue(issue_id: int, data: IssueStatusUpdate) -> SavedIssueModel:
+    try:
+        view = reports.set_issue_status(_project().sessionmaker, issue_id, data.status)
+    except NotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Issue not found") from exc
+    return SavedIssueModel(**vars(view))
+
+
+@router.delete("/reports/{report_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_report(report_id: int) -> None:
+    try:
+        reports.delete_report(_project().sessionmaker, report_id)
+    except NotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Report not found") from exc

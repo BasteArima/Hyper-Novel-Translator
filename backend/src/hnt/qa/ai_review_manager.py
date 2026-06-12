@@ -15,6 +15,7 @@ from hnt.projects.manager import get_project_manager
 from hnt.providers.llm.base import TranslationProvider
 from hnt.providers.llm.factory import build_provider
 from hnt.providers.service import get_provider_secret
+from hnt.qa import reports
 from hnt.qa.ai_review import AiQaIssue, review_translations
 
 log = get_logger("hnt.ai_qa")
@@ -32,6 +33,7 @@ class AiQaUpdate:
     done: int
     total: int
     issues_found: int
+    report_id: int | None = None
     error: str | None = None
 
 
@@ -56,6 +58,7 @@ class AiQaManager:
         project = get_project_manager().require_current()
         info, secret = get_provider_secret(provider_id)
         provider = build_provider(info.provider_type, api_key=secret, base_url=info.base_url)
+        provider_label = str(info.provider_type)
         with project.sessionmaker() as session:
             row = session.query(Project).first()
             source_lang = row.source_lang if row else "en"
@@ -71,6 +74,7 @@ class AiQaManager:
                 provider,
                 project.sessionmaker,
                 model,
+                provider_label,
                 source_lang,
                 target_lang,
                 scope,
@@ -85,6 +89,7 @@ class AiQaManager:
         provider: TranslationProvider,
         maker: sessionmaker[Session],
         model: str,
+        provider_label: str,
         source_lang: str,
         target_lang: str,
         scope: str,
@@ -111,8 +116,22 @@ class AiQaManager:
                 is_cancelled=lambda: job.cancelled,
             )
             job.issues = issues
+            # Persist the report (even if cancelled — partial results are still useful).
+            report_id = reports.save_report(
+                maker,
+                kind="ai",
+                scope=scope,
+                target_id=target_id,
+                provider=provider_label,
+                model=model,
+                issues=[reports.from_ai_issue(i) for i in issues],
+            )
             status = "cancelled" if job.cancelled else "completed"
-            emit(AiQaUpdate(status, job.latest.total, job.latest.total, len(issues)))
+            emit(
+                AiQaUpdate(
+                    status, job.latest.total, job.latest.total, len(issues), report_id=report_id
+                )
+            )
         except Exception as exc:  # noqa: BLE001 — surface to client
             log.exception("ai_qa.failed", job_id=job.job_id)
             emit(AiQaUpdate("failed", job.latest.done, job.latest.total, 0, error=str(exc)))

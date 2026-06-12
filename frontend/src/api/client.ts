@@ -410,6 +410,7 @@ export interface AiQaStatus {
   done: number
   total: number
   issues_found: number
+  report_id: number | null
   error: string | null
 }
 
@@ -443,6 +444,49 @@ export const getAiReviewResult = (jobId: number) =>
   request<AiQaIssue[]>(`/qa/review/${jobId}/result`)
 
 export const aiReviewEventsUrl = (jobId: number) => `/api/qa/review/${jobId}/events`
+
+// --- QA: saved reports (Stage 4.3) ---
+
+export interface QaReportSummary {
+  id: number
+  kind: string
+  scope: string
+  target_id: number | null
+  provider: string | null
+  model: string | null
+  issues_total: number
+  open_count: number
+  created_at: string
+}
+
+export interface SavedQaIssue {
+  id: number
+  report_id: number
+  severity: 'high' | 'medium' | 'low'
+  category: string
+  message: string
+  segment_id: number | null
+  chapter_id: number | null
+  segment_position: number | null
+  chapter_title: string | null
+  source_excerpt: string
+  target_excerpt: string
+  status: 'open' | 'fixed' | 'ignored'
+}
+
+export const listQaReports = () => request<QaReportSummary[]>('/qa/reports')
+
+export const getQaReportIssues = (reportId: number) =>
+  request<SavedQaIssue[]>(`/qa/reports/${reportId}/issues`)
+
+export const setQaIssueStatus = (issueId: number, status: 'open' | 'fixed' | 'ignored') =>
+  request<SavedQaIssue>(`/qa/reports/issues/${issueId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ status }),
+  })
+
+export const deleteQaReport = (reportId: number) =>
+  request<void>(`/qa/reports/${reportId}`, { method: 'DELETE' })
 
 export const getPrices = () => request<PriceRow[]>('/settings/prices')
 
