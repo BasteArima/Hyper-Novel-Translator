@@ -379,6 +379,30 @@ export const analyzeStyle = (provider_id: number, model: string) =>
     body: JSON.stringify({ provider_id, model }),
   })
 
+// --- QA: consistency check (Stage 4.1) ---
+
+export interface ConsistencyIssue {
+  kind: string
+  severity: 'error' | 'warning' | 'info'
+  chapter_id: number
+  chapter_title: string | null
+  segment_id: number
+  segment_position: number
+  message: string
+  term: string | null
+  source_excerpt: string
+  target_excerpt: string
+}
+
+export interface ConsistencyReport {
+  issues: ConsistencyIssue[]
+  segments_checked: number
+  counts: Record<string, number>
+}
+
+export const runConsistencyCheck = () =>
+  request<ConsistencyReport>('/qa/consistency', { method: 'POST' })
+
 export const getPrices = () => request<PriceRow[]>('/settings/prices')
 
 export const setPrice = (model: string, input_per_m: number, output_per_m: number) =>

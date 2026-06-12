@@ -57,6 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         health,
         projects,
         providers,
+        qa,
         style,
         translation,
     )
@@ -74,6 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(entities.router, prefix="/api")
     app.include_router(characters.router, prefix="/api")
     app.include_router(style.router, prefix="/api")
+    app.include_router(qa.router, prefix="/api")
 
     # Serve the built frontend (prod / packaged). Mounted last so /api/* wins.
     # html=True makes "/" return index.html. In dev the Vite server is used instead.
