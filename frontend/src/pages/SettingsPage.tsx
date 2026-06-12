@@ -28,17 +28,6 @@ export function SettingsPage() {
     }
   }
 
-  // Temporary diagnostic: shows exactly what the in-app fetch returns.
-  async function diag() {
-    try {
-      const r = await fetch('/api/providers')
-      const t = await r.text()
-      window.alert(`status=${r.status} ok=${r.ok} len=${t.length}\n\n${t.slice(0, 400)}`)
-    } catch (e) {
-      window.alert('FETCH ERROR: ' + (e instanceof Error ? e.message : String(e)))
-    }
-  }
-
   useEffect(() => {
     void reload()
   }, [])
@@ -101,12 +90,6 @@ export function SettingsPage() {
           className="rounded-md border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
         >
           ↻ Обновить
-        </button>
-        <button
-          onClick={() => void diag()}
-          className="rounded-md border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
-        >
-          Диагностика
         </button>
       </div>
 

@@ -117,28 +117,36 @@ app if you changed the UI. App logs: `%APPDATA%/HyperNovelTranslator/logs/hnt.lo
 
 Frontend `src/`: `api/client.ts` (typed API), `api/native.ts` (PyWebview dialogs +
 prompt fallback), `store/appStore.ts`, `components/{AppLayout,Sidebar,ChapterEditor,
-PricesEditor,GlossaryEditor,EntitiesPanel}.tsx`, `pages/{StartPage,ProjectPage,SettingsPage}.tsx`
-(ProjectPage opens chapter editor / glossary / entities panel).
+PricesEditor,GlossaryEditor,EntitiesPanel,CharactersPanel,TranslationSettings}.tsx`,
+`pages/{StartPage,ProjectPage,SettingsPage}.tsx`. ProjectPage header opens the chapter
+editor / Стиль (TranslationSettings) / Персонажи (CharactersPanel) / Сущности (EntitiesPanel)
+/ Словарь (GlossaryEditor) / Экспорт / Импорт.
 
 ## Status (you are here)
 
-- **Stage 0 (scaffold) — DONE.** **Stage 1 (translation core, 1.1–1.8) — DONE.** Plus a
-  polish item: ChapterEditor reattaches to an in-progress run on reopen
-  (`active_run_for_chapter`); PricesEditor can add custom model prices.
-- The whole loop works end-to-end (verified live with DeepSeek + LM Studio): create project
-  → import TXT/DOCX → translate chapter with context + live SSE progress → edit → export.
-- Backend ~52 tests green; frontend lint+build green.
+- **Stages 0, 1, 2, 3 — DONE** and committed. The full literary-translation loop works
+  end-to-end (verified live with DeepSeek + LM Studio): create project → import TXT/DOCX →
+  manage glossary / extract+approve entities / character cards / style settings + analyzer →
+  translate chapter with full context + live SSE progress → edit → export.
+- Backend **76 tests** green; ruff + mypy strict clean; frontend eslint + build green.
+- **Next: Stage 4** (consistency check + AI-QA + model comparison) — write its task
+  breakdown and get user approval before building.
+
+### Recently resolved
+- **Providers-empty-on-restart** was a one-off (re-adding persists fine); root cause was the
+  sandbox app-data split (see gotcha), not an app bug. The temporary "Диагностика"/`diag()`
+  probe in `SettingsPage.tsx` has been **removed**; the "↻ Обновить" button stays.
 
 ### Git
-- Branch `main`: initial commit (Stage 0 + 1.1–1.4 only).
-- Branch **`stage-1-translation-core`** (current): commit `11f9654` adds 1.5–1.8 +
-  `.gitattributes`. The **polish (active-run reattach) + price-add form + DeepSeek pricing
-  are NOT yet committed.** Commit only when the user asks. The user's first commit went on
-  `main` (it was the inaugural commit); from now on branch before committing.
+- Branch `main`: inaugural commit only (Stage 0 + 1.1–1.4).
+- Branch **`stage-1-translation-core`** (current, where all work lives): everything since is
+  committed here (Stage 1.5–3.4 + fixes). Latest: `b5dfe91`. **Everything is committed —
+  working tree clean.** Commit only when the user asks; branch before committing (don't
+  commit straight to `main`).
 - Commit message footer: `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
 
 ## Roadmap (build in stages; produce a detailed task breakdown and get approval
-before starting each stage — only Stages 0/1/2 are broken down so far)
+before starting each stage — Stages 0/1/2/3 are broken down + done; Stage 4 is next)
 
 The canonical full requirements are the user's original brief (the TZ). Every TZ
 feature maps into the stages below — keep this list as the master scope checklist.
@@ -224,7 +232,7 @@ Context Builder reads both with glossary first; (3) import/export formats are CS
   launched from the tools read a DIFFERENT `app.db` than the user's `start.bat` (launched
   normally, outside the sandbox → real `%APPDATA%\Roaming\…`). A feature can "work for the
   assistant" (sandbox DB) but show empty for the user (real DB). Diagnose via an in-app probe
-  (SettingsPage "Диагностика" button), not by reading the DB from the tools.
+  (a temporary `fetch('/api/...')` alert inside the UI), not by reading the DB from the tools.
 - LM Studio: use provider type **OpenAI** with Base URL ending in **`/v1`** (its OpenAI-
   compatible surface), NOT `/api/v1` (native API has no `/chat/completions`).
 - Translation runs continue server-side regardless of UI; don't double-start.
