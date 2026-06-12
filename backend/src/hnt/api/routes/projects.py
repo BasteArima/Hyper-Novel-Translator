@@ -15,6 +15,7 @@ from hnt.exporting.service import (
     export_book,
     supported_export_exts,
 )
+from hnt.importing.pdf_import import ScannedPdfError
 from hnt.importing.service import (
     UnsupportedFormatError,
     import_book,
@@ -115,6 +116,12 @@ async def import_document(data: ImportRequest) -> ImportResult:
     except UnsupportedFormatError as exc:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, f"Unsupported format: {exc}"
+        ) from exc
+    except ScannedPdfError as exc:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "PDF не содержит текстового слоя (похоже на скан). "
+            "Используйте распознавание текста (OCR).",
         ) from exc
 
     chapters, segments = import_book(book, project.sessionmaker)
