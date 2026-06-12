@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hnt-prod",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "hnt-api"],
+      "cwd": "backend",
+      "port": 8756
+    }
+  ]
+}
