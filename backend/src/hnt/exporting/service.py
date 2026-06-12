@@ -13,9 +13,10 @@ from docx import Document
 from sqlalchemy.orm import Session, sessionmaker
 
 from hnt.db.project_models import Chapter, Segment, Translation
+from hnt.exporting.epub_export import render_epub
+from hnt.exporting.markup import render_html, render_markdown, render_rtf
+from hnt.exporting.types import Book
 
-# Intermediate representation: ordered (chapter_title, [paragraph_text]) per chapter.
-Book = list[tuple[str | None, list[str]]]
 Exporter = Callable[[Book, Path], None]
 _EXPORTERS: dict[str, Exporter] = {}
 
@@ -81,8 +82,12 @@ def _render_docx(book: Book, path: Path) -> None:
     document.save(str(path))
 
 
-register_exporter((".txt", ".md", ".text"), _render_txt)
+register_exporter((".txt", ".text"), _render_txt)
 register_exporter((".docx",), _render_docx)
+register_exporter((".md", ".markdown"), render_markdown)
+register_exporter((".html", ".htm", ".xhtml"), render_html)
+register_exporter((".rtf",), render_rtf)
+register_exporter((".epub",), render_epub)
 
 
 def export_book(maker: sessionmaker[Session], path: Path) -> None:

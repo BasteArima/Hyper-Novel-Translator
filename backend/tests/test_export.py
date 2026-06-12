@@ -46,6 +46,46 @@ def test_export_docx_has_heading_and_paragraphs(tmp_path: Path) -> None:
     assert "Привет." in texts
 
 
+def test_export_markdown_has_heading(tmp_path: Path) -> None:
+    maker = _project(tmp_path / "b.hnt")
+    out = tmp_path / "out.md"
+    export_book(maker, out)  # type: ignore[arg-type]
+    text = out.read_text(encoding="utf-8")
+    assert "# Глава 1" in text
+    assert "Привет." in text
+
+
+def test_export_html_has_nav_and_sections(tmp_path: Path) -> None:
+    maker = _project(tmp_path / "b.hnt")
+    out = tmp_path / "out.html"
+    export_book(maker, out)  # type: ignore[arg-type]
+    text = out.read_text(encoding="utf-8")
+    assert "<nav>" in text
+    assert "<h1>Глава 1</h1>" in text
+    assert "<p>Привет.</p>" in text
+
+
+def test_export_rtf_escapes_unicode(tmp_path: Path) -> None:
+    maker = _project(tmp_path / "b.hnt")
+    out = tmp_path / "out.rtf"
+    export_book(maker, out)  # type: ignore[arg-type]
+    text = out.read_text(encoding="utf-8")
+    assert text.startswith(r"{\rtf1")
+    assert r"\u" in text  # Cyrillic escaped as \uN
+
+
+def test_export_epub_roundtrips(tmp_path: Path) -> None:
+    from hnt.importing.epub_import import parse_epub
+
+    maker = _project(tmp_path / "b.hnt")
+    out = tmp_path / "out.epub"
+    export_book(maker, out)  # type: ignore[arg-type]
+    assert out.exists()
+    reparsed = parse_epub(out)
+    joined = " ".join(s.text for c in reparsed.chapters for s in c.segments)
+    assert "Привет." in joined
+
+
 def test_export_unsupported_format(tmp_path: Path) -> None:
     maker = _project(tmp_path / "b.hnt")
     with pytest.raises(UnsupportedExportFormatError):
