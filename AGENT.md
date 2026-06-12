@@ -137,9 +137,18 @@ editor / Стиль (TranslationSettings) / Персонажи (CharactersPanel)
   `AllProvidersFailedError`; wired into translation runs via optional fallback provider/model).
   UI: ProjectPage "Проверка" → QaPanel (offline + AI tabs, saved reports, issue statuses);
   ChapterEditor ⚖ per-segment compare modal + optional "резерв" provider selector.
-- Backend **98 tests** green; ruff + mypy strict clean; frontend eslint + build green.
-- **Next: Stage 5** (formats & scale: EPUB/FB2/RTF/HTML/MD, PDF+OCR, batch) — write its
-  task breakdown and get user approval before building.
+- **Stage 5 (formats & scale) — 5.1–5.7 DONE, 5.8 pending.** Import registry
+  (`importing/service.py` register_importer); importers EPUB/FB2/HTML (`blocks.py` shared),
+  RTF (striprtf), PDF text layer (`pdf_import.py`, PyMuPDF; `ScannedPdfError` on scans).
+  Structural export EPUB/HTML/MD/RTF (`exporting/markup.py` + `epub_export.py`,
+  `exporting/types.Book`). OCR (`hnt/ocr/`: engine interface + RapidOCR default / Tesseract /
+  cloud stub, lazy-optional behind `is_available()`; `service.ocr_document` renders pages →
+  recognize → ParsedBook; `manager.py` background job+SSE; `routes/ocr.py`; deps are the
+  optional `ocr` extra). Batch import (`import_paths`, `/projects/import-batch`, multi-file/
+  folder native dialogs). UI: ProjectPage "Пакетно"/"OCR" buttons + OcrModal.
+  **5.8 (PDF overlay — keep original layout, overlay translation) is the only remaining
+  Stage-5 task** — needs design sign-off (font embedding for target lang, block alignment).
+- Backend **118 tests** green; ruff + mypy strict clean; frontend eslint + build green.
 
 ### Recently resolved
 - **Providers-empty-on-restart** was a one-off (re-adding persists fine); root cause was the
