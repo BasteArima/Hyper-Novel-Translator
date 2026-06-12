@@ -26,6 +26,7 @@ from hnt.projects.schemas import (
     ProjectOpen,
     RecentProjectInfo,
 )
+from hnt.projects.settings_service import get_settings, update_settings
 from hnt.stats.service import book_stats
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -186,6 +187,47 @@ async def project_stats() -> BookStatsResponse:
     except NoProjectOpenError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No project open") from exc
     return BookStatsResponse.model_validate(book_stats(project.sessionmaker))
+
+
+class ProjectSettingsModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    translation_mode: str
+    style_params: dict[str, float]
+    default_provider_id: int | None
+    default_model: str | None
+
+
+class ProjectSettingsUpdate(BaseModel):
+    translation_mode: str | None = None
+    style_params: dict[str, float] | None = None
+    default_provider_id: int | None = None
+    default_model: str | None = None
+
+
+@router.get("/settings", response_model=ProjectSettingsModel)
+async def project_settings() -> ProjectSettingsModel:
+    try:
+        project = get_project_manager().require_current()
+    except NoProjectOpenError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No project open") from exc
+    return ProjectSettingsModel.model_validate(get_settings(project.sessionmaker))
+
+
+@router.put("/settings", response_model=ProjectSettingsModel)
+async def update_project_settings(data: ProjectSettingsUpdate) -> ProjectSettingsModel:
+    try:
+        project = get_project_manager().require_current()
+    except NoProjectOpenError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No project open") from exc
+    updated = update_settings(
+        project.sessionmaker,
+        translation_mode=data.translation_mode,
+        style_params=dict(data.style_params) if data.style_params is not None else None,
+        default_provider_id=data.default_provider_id,
+        default_model=data.default_model,
+    )
+    return ProjectSettingsModel.model_validate(updated)
 
 
 @router.get("/backups", response_model=list[str])

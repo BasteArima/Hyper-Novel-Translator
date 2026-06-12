@@ -6,6 +6,7 @@ import { pickExportFile, pickImportFile } from '../api/native'
 import { ChapterEditor } from '../components/ChapterEditor'
 import { GlossaryEditor } from '../components/GlossaryEditor'
 import { EntitiesPanel } from '../components/EntitiesPanel'
+import { TranslationSettings } from '../components/TranslationSettings'
 
 export function ProjectPage() {
   const current = useAppStore((s) => s.current)
@@ -16,6 +17,7 @@ export function ProjectPage() {
   const [selected, setSelected] = useState<api.ChapterOutline | null>(null)
   const [showGlossary, setShowGlossary] = useState(false)
   const [showEntities, setShowEntities] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -91,6 +93,14 @@ export function ProjectPage() {
     )
   }
 
+  if (showSettings) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <TranslationSettings onBack={() => setShowSettings(false)} />
+      </div>
+    )
+  }
+
   if (selected) {
     return (
       <div className="mx-auto max-w-5xl">
@@ -117,6 +127,12 @@ export function ProjectPage() {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            onClick={() => setShowSettings(true)}
+            className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+          >
+            Стиль
+          </button>
           <button
             onClick={() => setShowEntities(true)}
             className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"

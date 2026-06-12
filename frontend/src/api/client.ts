@@ -314,6 +314,28 @@ export const startExtract = (provider_id: number, model: string, max_candidates 
 
 export const extractEventsUrl = (jobId: number) => `/api/entities/extract/${jobId}/events`
 
+// --- Project translation settings (modes + style) ---
+
+export interface ProjectSettings {
+  translation_mode: string
+  style_params: Record<string, number>
+  default_provider_id: number | null
+  default_model: string | null
+}
+
+export const getProjectSettings = () => request<ProjectSettings>('/projects/settings')
+
+export const updateProjectSettings = (data: {
+  translation_mode?: string
+  style_params?: Record<string, number>
+  default_provider_id?: number | null
+  default_model?: string | null
+}) =>
+  request<ProjectSettings>('/projects/settings', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  })
+
 export const getPrices = () => request<PriceRow[]>('/settings/prices')
 
 export const setPrice = (model: string, input_per_m: number, output_per_m: number) =>
