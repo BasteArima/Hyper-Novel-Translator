@@ -10,8 +10,17 @@ from sqlalchemy import func
 
 from hnt import backup
 from hnt.db.project_models import Chapter, Segment
-from hnt.exporting.service import UnsupportedExportFormatError, export_book
-from hnt.importing.service import UnsupportedFormatError, import_book, parse_file
+from hnt.exporting.service import (
+    UnsupportedExportFormatError,
+    export_book,
+    supported_export_exts,
+)
+from hnt.importing.service import (
+    UnsupportedFormatError,
+    import_book,
+    parse_file,
+    supported_import_exts,
+)
 from hnt.projects import recent
 from hnt.projects.manager import (
     InvalidProjectError,
@@ -77,6 +86,18 @@ class ImportRequest(BaseModel):
 class ImportResult(BaseModel):
     chapters: int
     segments: int
+
+
+class SupportedFormats(BaseModel):
+    import_exts: list[str]
+    export_exts: list[str]
+
+
+@router.get("/formats", response_model=SupportedFormats)
+async def list_formats() -> SupportedFormats:
+    return SupportedFormats(
+        import_exts=supported_import_exts(), export_exts=supported_export_exts()
+    )
 
 
 @router.post("/import", response_model=ImportResult)

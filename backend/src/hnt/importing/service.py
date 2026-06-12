@@ -1,8 +1,14 @@
-"""Dispatch by file type, parse a document, and write it into a project DB."""
+"""Dispatch by file type, parse a document, and write it into a project DB.
+
+Importers register against one or more file extensions; ``parse_file`` looks up the
+right one. Adding a new format is a single ``register_importer`` call — see
+``hnt.importing`` submodules for the per-format parsers.
+"""
 
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from sqlalchemy import func
@@ -13,20 +19,35 @@ from hnt.importing.docx_import import parse_docx
 from hnt.importing.model import ParsedBook
 from hnt.importing.txt import parse_txt
 
-_PLAIN_EXTS = {".txt", ".md", ".markdown", ".text"}
+_PLAIN_EXTS = (".txt", ".md", ".markdown", ".text")
+
+Importer = Callable[[Path], ParsedBook]
+_IMPORTERS: dict[str, Importer] = {}
 
 
 class UnsupportedFormatError(Exception):
     """No importer is registered for this file extension."""
 
 
+def register_importer(exts: Iterable[str], parser: Importer) -> None:
+    """Register a parser for one or more lowercase extensions (e.g. ``.epub``)."""
+    for ext in exts:
+        _IMPORTERS[ext.lower()] = parser
+
+
+def supported_import_exts() -> list[str]:
+    return sorted(_IMPORTERS)
+
+
 def parse_file(path: Path) -> ParsedBook:
-    ext = path.suffix.lower()
-    if ext in _PLAIN_EXTS:
-        return parse_txt(path)
-    if ext == ".docx":
-        return parse_docx(path)
-    raise UnsupportedFormatError(ext)
+    parser = _IMPORTERS.get(path.suffix.lower())
+    if parser is None:
+        raise UnsupportedFormatError(path.suffix.lower())
+    return parser(path)
+
+
+register_importer(_PLAIN_EXTS, parse_txt)
+register_importer((".docx",), parse_docx)
 
 
 def import_book(book: ParsedBook, maker: sessionmaker[Session]) -> tuple[int, int]:

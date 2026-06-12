@@ -1,7 +1,12 @@
-"""Render the current translation of a project to a file."""
+"""Render the current translation of a project to a file.
+
+Exporters register against a file extension; ``export_book`` dispatches on the target
+path's suffix. ``Book`` is the format-agnostic intermediate (chapter title + paragraphs).
+"""
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from docx import Document
@@ -9,17 +14,30 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from hnt.db.project_models import Chapter, Segment, Translation
 
-_TXT_EXTS = {".txt", ".md", ".text"}
+# Intermediate representation: ordered (chapter_title, [paragraph_text]) per chapter.
+Book = list[tuple[str | None, list[str]]]
+Exporter = Callable[[Book, Path], None]
+_EXPORTERS: dict[str, Exporter] = {}
 
 
 class UnsupportedExportFormatError(Exception):
     """No exporter is registered for this file extension."""
 
 
-def _gather(maker: sessionmaker[Session]) -> list[tuple[str | None, list[str]]]:
+def register_exporter(exts: Iterable[str], renderer: Exporter) -> None:
+    """Register a renderer for one or more lowercase extensions (e.g. ``.epub``)."""
+    for ext in exts:
+        _EXPORTERS[ext.lower()] = renderer
+
+
+def supported_export_exts() -> list[str]:
+    return sorted(_EXPORTERS)
+
+
+def _gather(maker: sessionmaker[Session]) -> Book:
     """Collect (chapter_title, [paragraph_text]) using current translations,
     falling back to source text for not-yet-translated segments."""
-    book: list[tuple[str | None, list[str]]] = []
+    book: Book = []
     with maker() as session:
         chapters = session.query(Chapter).order_by(Chapter.position).all()
         for chapter in chapters:
@@ -41,7 +59,7 @@ def _gather(maker: sessionmaker[Session]) -> list[tuple[str | None, list[str]]]:
     return book
 
 
-def _render_txt(book: list[tuple[str | None, list[str]]], path: Path) -> None:
+def _render_txt(book: Book, path: Path) -> None:
     lines: list[str] = []
     for title, texts in book:
         if title:
@@ -53,7 +71,7 @@ def _render_txt(book: list[tuple[str | None, list[str]]], path: Path) -> None:
     path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
 
 
-def _render_docx(book: list[tuple[str | None, list[str]]], path: Path) -> None:
+def _render_docx(book: Book, path: Path) -> None:
     document = Document()
     for title, texts in book:
         if title:
@@ -63,13 +81,13 @@ def _render_docx(book: list[tuple[str | None, list[str]]], path: Path) -> None:
     document.save(str(path))
 
 
+register_exporter((".txt", ".md", ".text"), _render_txt)
+register_exporter((".docx",), _render_docx)
+
+
 def export_book(maker: sessionmaker[Session], path: Path) -> None:
     """Export to the format implied by ``path``'s extension."""
-    ext = path.suffix.lower()
-    book = _gather(maker)
-    if ext in _TXT_EXTS:
-        _render_txt(book, path)
-    elif ext == ".docx":
-        _render_docx(book, path)
-    else:
-        raise UnsupportedExportFormatError(ext)
+    renderer = _EXPORTERS.get(path.suffix.lower())
+    if renderer is None:
+        raise UnsupportedExportFormatError(path.suffix.lower())
+    renderer(_gather(maker), path)
