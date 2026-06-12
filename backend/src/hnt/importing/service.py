@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from pathlib import Path
 
 from sqlalchemy import func
@@ -91,3 +92,29 @@ def import_book(book: ParsedBook, maker: sessionmaker[Session]) -> tuple[int, in
                 )
                 segments += 1
     return chapters, segments
+
+
+@dataclass(frozen=True)
+class FileImportResult:
+    path: str
+    ok: bool
+    chapters: int
+    segments: int
+    error: str | None
+
+
+def import_paths(paths: Iterable[Path], maker: sessionmaker[Session]) -> list[FileImportResult]:
+    """Import several files into the open project, one after another.
+
+    Each file is independent: a parse failure (unsupported format, scanned PDF, etc.)
+    is captured per file so a bad file doesn't abort the whole batch.
+    """
+    results: list[FileImportResult] = []
+    for path in paths:
+        try:
+            book = parse_file(path)
+            chapters, segments = import_book(book, maker)
+            results.append(FileImportResult(str(path), True, chapters, segments, None))
+        except Exception as exc:  # noqa: BLE001 — report per file, continue the batch
+            results.append(FileImportResult(str(path), False, 0, 0, str(exc)))
+    return results

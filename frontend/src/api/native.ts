@@ -6,6 +6,8 @@ interface PyWebviewApi {
   pick_save_file?: (defaultName?: string) => Promise<string | null>
   pick_open_file?: () => Promise<string | null>
   pick_import_file?: () => Promise<string | null>
+  pick_import_files?: () => Promise<string[]>
+  pick_folder?: () => Promise<string | null>
   pick_export_file?: (defaultName?: string) => Promise<string | null>
 }
 
@@ -31,6 +33,19 @@ export async function pickImportFile(): Promise<string | null> {
   const api = window.pywebview?.api
   if (api?.pick_import_file) return api.pick_import_file()
   return window.prompt('Путь к документу (.txt / .md / .docx):') || null
+}
+
+export async function pickImportFiles(): Promise<string[]> {
+  const api = window.pywebview?.api
+  if (api?.pick_import_files) return api.pick_import_files()
+  const one = window.prompt('Путь к документу (через ; для нескольких):')
+  return one ? one.split(';').map((s) => s.trim()).filter(Boolean) : []
+}
+
+export async function pickFolder(): Promise<string | null> {
+  const api = window.pywebview?.api
+  if (api?.pick_folder) return api.pick_folder()
+  return window.prompt('Путь к папке с книгами:') || null
 }
 
 export async function pickExportFile(defaultName = 'translation.docx'): Promise<string | null> {

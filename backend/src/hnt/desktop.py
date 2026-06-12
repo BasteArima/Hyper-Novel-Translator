@@ -120,6 +120,28 @@ class NativeApi:
             return str(result[0]) if result else None
         return str(result) if result else None
 
+    def pick_import_files(self) -> list[str]:
+        assert self._window is not None
+        result = self._window.create_file_dialog(
+            webview.OPEN_DIALOG,
+            allow_multiple=True,
+            file_types=(
+                "Книги и документы "
+                "(*.txt;*.md;*.docx;*.rtf;*.pdf;*.html;*.htm;*.xhtml;*.epub;*.fb2)",
+                "All files (*.*)",
+            ),
+        )
+        if isinstance(result, list | tuple):
+            return [str(p) for p in result]
+        return [str(result)] if result else []
+
+    def pick_folder(self) -> str | None:
+        assert self._window is not None
+        result = self._window.create_file_dialog(webview.FOLDER_DIALOG)
+        if isinstance(result, list | tuple):
+            return str(result[0]) if result else None
+        return str(result) if result else None
+
     def pick_export_file(self, default_name: str = "translation.docx") -> str | None:
         assert self._window is not None
         result = self._window.create_file_dialog(

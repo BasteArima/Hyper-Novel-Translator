@@ -19,6 +19,7 @@ from hnt.importing.pdf_import import ScannedPdfError
 from hnt.importing.service import (
     UnsupportedFormatError,
     import_book,
+    import_paths,
     parse_file,
     supported_import_exts,
 )
@@ -126,6 +127,42 @@ async def import_document(data: ImportRequest) -> ImportResult:
 
     chapters, segments = import_book(book, project.sessionmaker)
     return ImportResult(chapters=chapters, segments=segments)
+
+
+class BatchImportRequest(BaseModel):
+    paths: list[str] = []
+    folder: str | None = None
+
+
+class FileImportResultModel(BaseModel):
+    path: str
+    ok: bool
+    chapters: int
+    segments: int
+    error: str | None
+
+
+@router.post("/import-batch", response_model=list[FileImportResultModel])
+async def import_batch(data: BatchImportRequest) -> list[FileImportResultModel]:
+    try:
+        project = get_project_manager().require_current()
+    except NoProjectOpenError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No project open") from exc
+
+    targets: list[Path] = [Path(p) for p in data.paths]
+    if data.folder:
+        folder = Path(data.folder)
+        if not folder.is_dir():
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"Folder not found: {folder}")
+        exts = set(supported_import_exts())
+        targets.extend(
+            sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in exts)
+        )
+    if not targets:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No files to import")
+
+    results = import_paths(targets, project.sessionmaker)
+    return [FileImportResultModel(**vars(r)) for r in results]
 
 
 class ExportRequest(BaseModel):

@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useAppStore } from '../store/appStore'
 import * as api from '../api/client'
-import { pickExportFile, pickImportFile } from '../api/native'
+import { pickExportFile, pickImportFile, pickImportFiles } from '../api/native'
 import { ChapterEditor } from '../components/ChapterEditor'
 import { GlossaryEditor } from '../components/GlossaryEditor'
 import { EntitiesPanel } from '../components/EntitiesPanel'
@@ -79,6 +79,28 @@ export function ProjectPage() {
       setError(msg)
       // A scanned PDF has no text layer — offer OCR on the same file.
       if (/OCR|скан/i.test(msg)) setOcr({ path })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleBatchImport() {
+    const paths = await pickImportFiles()
+    if (paths.length === 0) return
+    setBusy(true)
+    setError(null)
+    setNotice(null)
+    try {
+      const results = await api.importBatch(paths)
+      const ok = results.filter((r) => r.ok)
+      const failed = results.filter((r) => !r.ok)
+      const chapters = ok.reduce((s, r) => s + r.chapters, 0)
+      let msg = `Импортировано файлов: ${ok.length}, глав: ${chapters}.`
+      if (failed.length) msg += ` Не удалось: ${failed.length} (${failed.map((f) => f.path.split(/[\\/]/).pop()).join(', ')}).`
+      setNotice(msg)
+      await reloadOutline()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не удалось выполнить пакетный импорт')
     } finally {
       setBusy(false)
     }
@@ -201,6 +223,13 @@ export function ProjectPage() {
               Экспорт
             </button>
           )}
+          <button
+            onClick={() => void handleBatchImport()}
+            disabled={busy}
+            className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-600 dark:hover:bg-zinc-800"
+          >
+            Пакетно
+          </button>
           <button
             onClick={() => setOcr({})}
             className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"

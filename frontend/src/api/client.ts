@@ -154,6 +154,22 @@ export const importDocument = (path: string) =>
 
 export const getOutline = () => request<ChapterOutline[]>('/projects/outline')
 
+// --- Batch import (Stage 5.7) ---
+
+export interface FileImportResult {
+  path: string
+  ok: boolean
+  chapters: number
+  segments: number
+  error: string | null
+}
+
+export const importBatch = (paths: string[], folder: string | null = null) =>
+  request<FileImportResult[]>('/projects/import-batch', {
+    method: 'POST',
+    body: JSON.stringify({ paths, folder }),
+  })
+
 // --- OCR (Stage 5.6) ---
 
 export interface OcrEngineInfo {
