@@ -15,7 +15,7 @@ from hnt.knowledge.service import NotFoundError
 
 
 def test_schema_version_is_current() -> None:
-    assert PROJECT_SCHEMA_VERSION == 4
+    assert PROJECT_SCHEMA_VERSION == 5
 
 
 def test_migration_adds_new_tables_and_columns(tmp_path: Path) -> None:

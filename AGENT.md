@@ -154,11 +154,12 @@ feature maps into the stages below — keep this list as the master scope checkl
   (characters/places/orgs/terms/items/magic/events/world), glossary with "do not translate",
   CSV/JSON import-export, LLM entity auto-extraction (freq-prefiltered), approval screen,
   auto-apply book-wide + editor highlight, wire into Context Builder. Detailed below.
-- **Stage 3 — Style & modes.** IN PROGRESS (**3.1 done** — translation-settings UI/API:
-  mode + style sliders persisted to `Project`, flow into the system prompt;
-  `projects/settings_service.py`, `routes/projects.py` `/projects/settings`,
-  `components/TranslationSettings.tsx`, ProjectPage "Стиль" button). Remaining 3.2 character
-  cards, 3.3 cards→Context Builder, 3.4 Style Analyzer.
+- **Stage 3 — Style & modes.** IN PROGRESS (**3.1, 3.2 done**). 3.1: translation-settings
+  UI/API (mode + style sliders → `Project`, flow into the system prompt;
+  `projects/settings_service.py`, `/projects/settings`, `TranslationSettings.tsx`).
+  3.2: character cards — `CharacterCard` model (schema v5), `characters/service.py`
+  (CRUD + `seed_from_entities`), `routes/characters.py`, `CharactersPanel.tsx`
+  (ProjectPage "Персонажи" button). Remaining: **3.3** cards→Context Builder, **3.4** Style Analyzer.
   Original plan: Style Analyzer (auto-detect genre, formality, narration
   style, per-character speech); translation modes (literal/literary/publishing/author/custom);
   style params (literariness, adaptation, emotionality, formality, humor, metaphors, slang,

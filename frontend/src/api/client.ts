@@ -336,6 +336,35 @@ export const updateProjectSettings = (data: {
     body: JSON.stringify(data),
   })
 
+// --- Character cards ---
+
+export interface CharacterCard {
+  id: number
+  name: string
+  aliases: string[]
+  gender: string | null
+  age: string | null
+  speech: string | null
+  personality: string | null
+  notes: string | null
+}
+
+export type CharacterFields = Omit<CharacterCard, 'id'>
+
+export const listCharacters = () => request<CharacterCard[]>('/characters')
+
+export const addCharacter = (data: Partial<CharacterFields> & { name: string }) =>
+  request<CharacterCard>('/characters', { method: 'POST', body: JSON.stringify(data) })
+
+export const updateCharacter = (id: number, data: Partial<CharacterFields>) =>
+  request<CharacterCard>(`/characters/${id}`, { method: 'PUT', body: JSON.stringify(data) })
+
+export const deleteCharacter = (id: number) =>
+  request<void>(`/characters/${id}`, { method: 'DELETE' })
+
+export const seedCharacters = () =>
+  request<{ created: number }>('/characters/seed', { method: 'POST' })
+
 export const getPrices = () => request<PriceRow[]>('/settings/prices')
 
 export const setPrice = (model: string, input_per_m: number, output_per_m: number) =>

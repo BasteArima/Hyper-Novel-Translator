@@ -7,6 +7,7 @@ import { ChapterEditor } from '../components/ChapterEditor'
 import { GlossaryEditor } from '../components/GlossaryEditor'
 import { EntitiesPanel } from '../components/EntitiesPanel'
 import { TranslationSettings } from '../components/TranslationSettings'
+import { CharactersPanel } from '../components/CharactersPanel'
 
 export function ProjectPage() {
   const current = useAppStore((s) => s.current)
@@ -18,6 +19,7 @@ export function ProjectPage() {
   const [showGlossary, setShowGlossary] = useState(false)
   const [showEntities, setShowEntities] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [showCharacters, setShowCharacters] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -101,6 +103,14 @@ export function ProjectPage() {
     )
   }
 
+  if (showCharacters) {
+    return (
+      <div className="mx-auto max-w-4xl">
+        <CharactersPanel onBack={() => setShowCharacters(false)} />
+      </div>
+    )
+  }
+
   if (selected) {
     return (
       <div className="mx-auto max-w-5xl">
@@ -132,6 +142,12 @@ export function ProjectPage() {
             className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
           >
             Стиль
+          </button>
+          <button
+            onClick={() => setShowCharacters(true)}
+            className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+          >
+            Персонажи
           </button>
           <button
             onClick={() => setShowEntities(true)}

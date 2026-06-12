@@ -28,7 +28,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from hnt.db.base import ProjectBase, TimestampMixin
 
-PROJECT_SCHEMA_VERSION = 4
+PROJECT_SCHEMA_VERSION = 5
 
 
 class SegmentKind(StrEnum):
@@ -282,3 +282,18 @@ class GlossaryEntry(ProjectBase, TimestampMixin):
     keep_original: Mapped[bool] = mapped_column(Boolean, default=False)
     category: Mapped[str] = mapped_column(String(50), default=EntityType.TERM.value)
     note: Mapped[str | None] = mapped_column(String(500), default=None)
+
+
+class CharacterCard(ProjectBase, TimestampMixin):
+    """A character profile used to keep each character's voice consistent (Stage 3)."""
+
+    __tablename__ = "character_card"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(300), index=True)
+    aliases: Mapped[list[str]] = mapped_column(JSON, default=list)
+    gender: Mapped[str | None] = mapped_column(String(30), default=None)
+    age: Mapped[str | None] = mapped_column(String(50), default=None)
+    speech: Mapped[str | None] = mapped_column(Text, default=None)
+    personality: Mapped[str | None] = mapped_column(Text, default=None)
+    notes: Mapped[str | None] = mapped_column(Text, default=None)
