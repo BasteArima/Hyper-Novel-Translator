@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+/* Use a .dark class on <html> for dark mode (toggled by the theme switch). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
