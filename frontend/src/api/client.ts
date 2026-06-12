@@ -403,6 +403,47 @@ export interface ConsistencyReport {
 export const runConsistencyCheck = () =>
   request<ConsistencyReport>('/qa/consistency', { method: 'POST' })
 
+// --- QA: AI review (Stage 4.2) ---
+
+export interface AiQaStatus {
+  status: string
+  done: number
+  total: number
+  issues_found: number
+  error: string | null
+}
+
+export interface AiQaIssue {
+  segment_id: number
+  chapter_id: number
+  chapter_title: string | null
+  segment_position: number
+  severity: 'high' | 'medium' | 'low'
+  category: string
+  comment: string
+  source_excerpt: string
+  target_excerpt: string
+}
+
+export const startAiReview = (
+  provider_id: number,
+  model: string,
+  scope: 'book' | 'chapter' = 'book',
+  target_id: number | null = null,
+) =>
+  request<{ job_id: number }>('/qa/review', {
+    method: 'POST',
+    body: JSON.stringify({ provider_id, model, scope, target_id }),
+  })
+
+export const cancelAiReview = (jobId: number) =>
+  request<{ cancelled: boolean }>(`/qa/review/${jobId}/cancel`, { method: 'POST' })
+
+export const getAiReviewResult = (jobId: number) =>
+  request<AiQaIssue[]>(`/qa/review/${jobId}/result`)
+
+export const aiReviewEventsUrl = (jobId: number) => `/api/qa/review/${jobId}/events`
+
 export const getPrices = () => request<PriceRow[]>('/settings/prices')
 
 export const setPrice = (model: string, input_per_m: number, output_per_m: number) =>
