@@ -188,6 +188,8 @@ export interface StartRunRequest {
   target_id?: number | null
   provider_id: number
   model: string
+  fallback_provider_id?: number | null
+  fallback_model?: string | null
 }
 
 export const getChapterSegments = (chapterId: number) =>

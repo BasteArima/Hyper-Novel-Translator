@@ -22,6 +22,9 @@ class StartRunRequest(BaseModel):
     target_id: int | None = None
     provider_id: int
     model: str
+    # Optional backup provider/model used automatically if the primary fails.
+    fallback_provider_id: int | None = None
+    fallback_model: str | None = None
 
 
 class StartRunResponse(BaseModel):
@@ -49,6 +52,8 @@ async def start_run(data: StartRunRequest) -> StartRunResponse:
             target_id=data.target_id,
             provider_id=data.provider_id,
             model=data.model,
+            fallback_provider_id=data.fallback_provider_id,
+            fallback_model=data.fallback_model,
         )
     except NoProjectOpenError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No project open") from exc

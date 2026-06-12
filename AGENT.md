@@ -124,13 +124,22 @@ editor / Стиль (TranslationSettings) / Персонажи (CharactersPanel)
 
 ## Status (you are here)
 
-- **Stages 0, 1, 2, 3 — DONE** and committed. The full literary-translation loop works
+- **Stages 0, 1, 2, 3, 4 — DONE** and committed. The full literary-translation loop works
   end-to-end (verified live with DeepSeek + LM Studio): create project → import TXT/DOCX →
   manage glossary / extract+approve entities / character cards / style settings + analyzer →
-  translate chapter with full context + live SSE progress → edit → export.
-- Backend **76 tests** green; ruff + mypy strict clean; frontend eslint + build green.
-- **Next: Stage 4** (consistency check + AI-QA + model comparison) — write its task
-  breakdown and get user approval before building.
+  translate chapter with full context + live SSE progress → edit → QA (offline + AI) →
+  model comparison → export.
+- **Stage 4 (quality & comparison) — DONE** (4.1–4.5): offline consistency checker
+  (`qa/consistency.py`), LLM AI-QA review (`qa/ai_review.py` + `ai_review_manager.py`, SSE),
+  persisted QA reports + issue statuses (`qa/reports.py`, schema **v6** QAReport/QAIssue),
+  per-segment model comparison (`comparison/service.py`, parallel variants), and fallback
+  hardening (`providers/llm/fallback.py` `ChainProvider` + per-target models + aggregated
+  `AllProvidersFailedError`; wired into translation runs via optional fallback provider/model).
+  UI: ProjectPage "Проверка" → QaPanel (offline + AI tabs, saved reports, issue statuses);
+  ChapterEditor ⚖ per-segment compare modal + optional "резерв" provider selector.
+- Backend **98 tests** green; ruff + mypy strict clean; frontend eslint + build green.
+- **Next: Stage 5** (formats & scale: EPUB/FB2/RTF/HTML/MD, PDF+OCR, batch) — write its
+  task breakdown and get user approval before building.
 
 ### Recently resolved
 - **Providers-empty-on-restart** was a one-off (re-adding persists fine); root cause was the

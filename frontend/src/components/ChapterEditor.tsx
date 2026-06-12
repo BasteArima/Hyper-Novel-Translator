@@ -130,6 +130,8 @@ export function ChapterEditor({
   const [providers, setProviders] = useState<api.ProviderInfo[]>([])
   const [providerId, setProviderId] = useState<number | null>(null)
   const [model, setModel] = useState('')
+  const [fallbackProviderId, setFallbackProviderId] = useState<number | null>(null)
+  const [fallbackModel, setFallbackModel] = useState('')
   const [run, setRun] = useState<api.RunStatus | null>(null)
   const [running, setRunning] = useState(false)
   const [runId, setRunId] = useState<number | null>(null)
@@ -213,6 +215,8 @@ export function ChapterEditor({
         target_id: targetId,
         provider_id: providerId,
         model,
+        fallback_provider_id: fallbackProviderId,
+        fallback_model: fallbackProviderId != null ? fallbackModel || model : null,
       })
       setRunId(run_id)
       startStream(run_id)
@@ -267,6 +271,37 @@ export function ChapterEditor({
           onChange={(e) => setModel(e.target.value)}
           placeholder="модель"
         />
+        <select
+          className={inputCls}
+          title="Резервный провайдер (используется автоматически при сбое основного)"
+          value={fallbackProviderId ?? ''}
+          onChange={(e) => {
+            const v = e.target.value
+            if (!v) {
+              setFallbackProviderId(null)
+              return
+            }
+            const id = Number(v)
+            setFallbackProviderId(id)
+            const p = providers.find((x) => x.id === id)
+            setFallbackModel(p?.default_model ?? model)
+          }}
+        >
+          <option value="">резерв: нет</option>
+          {providers.map((p) => (
+            <option key={p.id} value={p.id}>
+              ⛑ {p.name}
+            </option>
+          ))}
+        </select>
+        {fallbackProviderId != null && (
+          <input
+            className={`${inputCls} w-40`}
+            value={fallbackModel}
+            onChange={(e) => setFallbackModel(e.target.value)}
+            placeholder="модель резерва"
+          />
+        )}
         {running ? (
           <button
             onClick={() => void cancel()}

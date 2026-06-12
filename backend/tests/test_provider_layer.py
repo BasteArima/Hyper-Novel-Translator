@@ -8,10 +8,20 @@ import pytest
 from anthropic import AsyncAnthropic
 from openai import AsyncOpenAI
 
-from hnt.providers.llm.base import CompletionResult, ProviderError, Usage
+from hnt.providers.llm.base import (
+    DEFAULT_MAX_TOKENS,
+    CompletionResult,
+    ProviderError,
+    Usage,
+)
 from hnt.providers.llm.claude import ClaudeProvider
 from hnt.providers.llm.factory import _ollama_chat_url, build_provider
-from hnt.providers.llm.fallback import FallbackProvider
+from hnt.providers.llm.fallback import (
+    AllProvidersFailedError,
+    ChainProvider,
+    FallbackProvider,
+    ProviderTarget,
+)
 from hnt.providers.llm.openai_compat import OpenAICompatProvider
 from hnt.providers.types import ProviderType
 
@@ -152,3 +162,75 @@ async def test_fallback_uses_backup_on_error() -> None:
     provider = FallbackProvider(primary, backup)
     result = await provider.complete(system="s", user="u", model="m")
     assert result.text == "Привет, мир."
+
+
+class _OkProvider:
+    def __init__(self, tag: str) -> None:
+        self.tag = tag
+        self.last_model: str | None = None
+
+    async def complete(
+        self,
+        *,
+        system: str,
+        user: str,
+        model: str,
+        max_tokens: int = DEFAULT_MAX_TOKENS,
+        temperature: float | None = None,
+    ) -> CompletionResult:
+        self.last_model = model
+        return CompletionResult(self.tag, Usage(1, 1), model)
+
+    async def stream(self, **kwargs: Any) -> Any:  # pragma: no cover - unused
+        raise NotImplementedError
+        yield
+
+
+class _FailProvider:
+    def __init__(self, message: str) -> None:
+        self.message = message
+
+    async def complete(self, **kwargs: Any) -> CompletionResult:
+        raise ProviderError(self.message)
+
+    async def stream(self, **kwargs: Any) -> Any:  # pragma: no cover - unused
+        raise NotImplementedError
+        yield
+
+
+async def test_chain_uses_backup_with_its_own_model() -> None:
+    backup = _OkProvider("backup")
+    chain = ChainProvider(
+        [
+            ProviderTarget(_FailProvider("primary down"), model="gpt-4o", label="A"),
+            ProviderTarget(backup, model="claude-opus-4-8", label="B"),
+        ]
+    )
+    result = await chain.complete(system="s", user="u", model="ignored")
+    assert result.text == "backup"
+    assert backup.last_model == "claude-opus-4-8"  # backup uses its own model, not the request's
+
+
+async def test_chain_inherits_request_model_when_target_model_empty() -> None:
+    ok = _OkProvider("ok")
+    chain = ChainProvider([ProviderTarget(ok, label="A")])
+    await chain.complete(system="s", user="u", model="from-request")
+    assert ok.last_model == "from-request"
+
+
+async def test_chain_all_fail_raises_aggregated() -> None:
+    chain = ChainProvider(
+        [
+            ProviderTarget(_FailProvider("boom-1"), label="A"),
+            ProviderTarget(_FailProvider("boom-2"), label="B"),
+        ]
+    )
+    with pytest.raises(AllProvidersFailedError) as exc:
+        await chain.complete(system="s", user="u", model="m")
+    assert "boom-1" in str(exc.value)
+    assert "boom-2" in str(exc.value)
+
+
+def test_chain_requires_targets() -> None:
+    with pytest.raises(ValueError):
+        ChainProvider([])

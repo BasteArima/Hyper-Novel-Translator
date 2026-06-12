@@ -19,6 +19,7 @@ from hnt.logging import get_logger
 from hnt.projects.manager import get_project_manager
 from hnt.providers.llm.base import TranslationProvider
 from hnt.providers.llm.factory import build_provider
+from hnt.providers.llm.fallback import ChainProvider, ProviderTarget
 from hnt.providers.service import get_provider_secret
 from hnt.translation.runner import RunConfig, RunUpdate, execute_run
 
@@ -59,14 +60,38 @@ class RunManager:
         self._runs: dict[int, _RunState] = {}
 
     async def start(
-        self, *, scope: str, target_id: int | None, provider_id: int, model: str
+        self,
+        *,
+        scope: str,
+        target_id: int | None,
+        provider_id: int,
+        model: str,
+        fallback_provider_id: int | None = None,
+        fallback_model: str | None = None,
     ) -> int:
         project = get_project_manager().require_current()
         info, secret = get_provider_secret(provider_id)
-        provider = build_provider(info.provider_type, api_key=secret, base_url=info.base_url)
+        primary = build_provider(info.provider_type, api_key=secret, base_url=info.base_url)
+
+        provider: TranslationProvider = primary
+        provider_name = info.name
+        if fallback_provider_id is not None and fallback_provider_id != provider_id:
+            b_info, b_secret = get_provider_secret(fallback_provider_id)
+            backup = build_provider(
+                b_info.provider_type, api_key=b_secret, base_url=b_info.base_url
+            )
+            provider = ChainProvider(
+                [
+                    ProviderTarget(primary, model=model, label=info.name),
+                    ProviderTarget(backup, model=fallback_model or model, label=b_info.name),
+                ]
+            )
+            provider_name = f"{info.name} → {b_info.name}"
 
         with project.sessionmaker.begin() as session:
-            run = TranslationRun(scope=scope, target_id=target_id, provider=info.name, model=model)
+            run = TranslationRun(
+                scope=scope, target_id=target_id, provider=provider_name, model=model
+            )
             session.add(run)
             session.flush()
             run_id = run.id
@@ -79,7 +104,7 @@ class RunManager:
             latest=_queued(),
         )
         self._runs[run_id] = state
-        config = RunConfig(model=model, provider_name=info.name)
+        config = RunConfig(model=model, provider_name=provider_name)
         asyncio.create_task(self._execute(state, provider, scope, target_id, config))
         return run_id
 
