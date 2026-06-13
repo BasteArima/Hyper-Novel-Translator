@@ -36,6 +36,8 @@ dependencies = [
     "lxml>=6.1.1",
     "striprtf>=0.0.32",
     "pymupdf>=1.27.2.3",
+    "pymorphy3>=2.0.6",
+    "pymorphy3-dicts-ru>=2.4.417150.4580142",
 ]
 
 [project.optional-dependencies]

@@ -10,6 +10,7 @@ import { TranslationSettings } from '../components/TranslationSettings'
 import { CharactersPanel } from '../components/CharactersPanel'
 import { QaPanel } from '../components/QaPanel'
 import { OcrModal } from '../components/OcrModal'
+import { SearchPanel } from '../components/SearchPanel'
 
 export function ProjectPage() {
   const current = useAppStore((s) => s.current)
@@ -23,6 +24,7 @@ export function ProjectPage() {
   const [showSettings, setShowSettings] = useState(false)
   const [showCharacters, setShowCharacters] = useState(false)
   const [showQa, setShowQa] = useState(false)
+  const [showSearch, setShowSearch] = useState(false)
   const [ocr, setOcr] = useState<{ path?: string | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -182,6 +184,23 @@ export function ProjectPage() {
     )
   }
 
+  if (showSearch) {
+    return (
+      <div className="mx-auto max-w-4xl">
+        <SearchPanel
+          onBack={() => setShowSearch(false)}
+          onOpenChapter={(chapterId) => {
+            const ch = outline.find((c) => c.id === chapterId)
+            if (ch) {
+              setShowSearch(false)
+              setSelected(ch)
+            }
+          }}
+        />
+      </div>
+    )
+  }
+
   if (selected) {
     return (
       <div className="mx-auto max-w-5xl">
@@ -232,6 +251,14 @@ export function ProjectPage() {
           >
             Словарь
           </button>
+          {outline.length > 0 && (
+            <button
+              onClick={() => setShowSearch(true)}
+              className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+            >
+              Поиск
+            </button>
+          )}
           {outline.length > 0 && (
             <button
               onClick={() => setShowQa(true)}

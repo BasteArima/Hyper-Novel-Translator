@@ -616,6 +616,39 @@ export const setQaIssueStatus = (issueId: number, status: 'open' | 'fixed' | 'ig
 export const deleteQaReport = (reportId: number) =>
   request<void>(`/qa/reports/${reportId}`, { method: 'DELETE' })
 
+// --- Smart search & replace (Stage 6.4) ---
+
+export interface SearchMatch {
+  segment_id: number
+  chapter_id: number
+  chapter_title: string | null
+  segment_position: number
+  count: number
+  excerpt: string
+}
+
+export interface SearchOptions {
+  case_sensitive?: boolean
+  whole_word?: boolean
+  use_morphology?: boolean
+}
+
+export const searchCapabilities = () =>
+  request<{ morphology: boolean }>('/search/capabilities')
+
+export const searchBook = (query: string, opts: SearchOptions) =>
+  request<SearchMatch[]>('/search', { method: 'POST', body: JSON.stringify({ query, ...opts }) })
+
+export const replaceBook = (
+  query: string,
+  replacement: string,
+  opts: { case_sensitive?: boolean; whole_word?: boolean },
+) =>
+  request<{ segments: number; occurrences: number }>('/search/replace', {
+    method: 'POST',
+    body: JSON.stringify({ query, replacement, ...opts }),
+  })
+
 export const getPrices = () => request<PriceRow[]>('/settings/prices')
 
 export const setPrice = (model: string, input_per_m: number, output_per_m: number) =>

@@ -151,9 +151,19 @@ editor / Стиль (TranslationSettings) / Персонажи (CharactersPanel)
   with shrink/spill modes + overflow report; `POST /projects/export-overlay`). UI:
   ProjectPage "Пакетно"/"OCR"/"PDF-оверлей" buttons + OcrModal. Font ships via spec datas
   (`hnt/assets`) and `_font_dir()` resolves `sys._MEIPASS` when frozen.
-- Backend **120 tests** green; ruff + mypy strict clean; frontend eslint + build green.
-- **Next: Stage 6** (versions & editing: history/compare/rollback, comments, smart
-  search-replace with pymorphy3) — write its breakdown and get approval before building.
+- **Stage 6 (versions & editing) — DONE (6.1–6.4).** 6.1 version history + rollback
+  (`content/versions.py`, `GET /segments/{id}/versions`, `POST .../restore/{n}`; reuses
+  `save_translation` so a restore is itself undoable). 6.2 word-diff highlighting
+  (`frontend/src/lib/diff.ts` LCS; VersionsModal "Сравнить"). 6.3 per-segment comments
+  (`Comment` model schema **v7**, `content/comments.py`, `routes/comments.py`; SegmentView
+  gains `comment_count`; 💬 badge + CommentsModal). 6.4 smart search/replace
+  (`hnt/search/`: `service.search`/`replace_all`, `morphology.py` pymorphy3 word-form
+  expansion; `routes/search.py` `/search`, `/search/replace`, `/search/capabilities`;
+  replace is literal + versioned; SearchPanel UI, ProjectPage "Поиск" button). Deps:
+  pymorphy3 + pymorphy3-dicts-ru (core).
+- Backend **129 tests** green; ruff + mypy strict clean; frontend eslint + build green.
+- **Next: Stage 7** (cloud sync, UX/perf polish, Windows installer + auto-update) — write
+  its breakdown and get approval before building. Stage 7 is the last planned stage.
 
 ### Recently resolved
 - **Providers-empty-on-restart** was a one-off (re-adding persists fine); root cause was the
