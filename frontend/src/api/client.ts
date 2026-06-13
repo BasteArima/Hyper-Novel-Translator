@@ -229,6 +229,7 @@ export interface SegmentView {
   status: string
   translation: string | null
   translation_id: number | null
+  comment_count: number
 }
 
 export interface RunStatus {
@@ -274,6 +275,33 @@ export const getVersions = (segmentId: number) =>
 
 export const restoreVersion = (segmentId: number, versionNo: number) =>
   request<SegmentView>(`/segments/${segmentId}/restore/${versionNo}`, { method: 'POST' })
+
+// --- Comments (Stage 6.3) ---
+
+export interface CommentInfo {
+  id: number
+  segment_id: number
+  body: string
+  resolved: boolean
+  created_at: string
+}
+
+export const getComments = (segmentId: number) =>
+  request<CommentInfo[]>(`/segments/${segmentId}/comments`)
+
+export const addComment = (segmentId: number, body: string) =>
+  request<CommentInfo>(`/segments/${segmentId}/comments`, {
+    method: 'POST',
+    body: JSON.stringify({ body }),
+  })
+
+export const updateComment = (
+  commentId: number,
+  data: { body?: string; resolved?: boolean },
+) => request<CommentInfo>(`/comments/${commentId}`, { method: 'PUT', body: JSON.stringify(data) })
+
+export const deleteComment = (commentId: number) =>
+  request<void>(`/comments/${commentId}`, { method: 'DELETE' })
 
 export const startRun = (req: StartRunRequest) =>
   request<{ run_id: number }>('/translation/runs', {

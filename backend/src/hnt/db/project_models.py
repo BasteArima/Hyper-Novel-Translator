@@ -28,7 +28,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from hnt.db.base import ProjectBase, TimestampMixin
 
-PROJECT_SCHEMA_VERSION = 6
+PROJECT_SCHEMA_VERSION = 7
 
 
 class SegmentKind(StrEnum):
@@ -352,3 +352,16 @@ class QAIssue(ProjectBase, TimestampMixin):
     status: Mapped[str] = mapped_column(String(20), default=QAIssueStatus.OPEN.value, index=True)
 
     report: Mapped[QAReport] = relationship(back_populates="issues")
+
+
+class Comment(ProjectBase, TimestampMixin):
+    """A translator's note attached to a segment (Stage 6.3)."""
+
+    __tablename__ = "comment"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    segment_id: Mapped[int] = mapped_column(
+        ForeignKey("segment.id", ondelete="CASCADE"), index=True
+    )
+    body: Mapped[str] = mapped_column(Text, default="")
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False)

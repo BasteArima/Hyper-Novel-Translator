@@ -3,6 +3,7 @@ import * as api from '../api/client'
 import { PROVIDER_LABELS } from '../api/client'
 import { CompareModal } from './CompareModal'
 import { VersionsModal } from './VersionsModal'
+import { CommentsModal } from './CommentsModal'
 
 const TERMINAL = ['completed', 'cancelled', 'failed']
 
@@ -58,6 +59,7 @@ function SegmentRow({
   onRetranslate,
   onCompare,
   onHistory,
+  onComments,
   busy,
   terms,
 }: {
@@ -66,6 +68,7 @@ function SegmentRow({
   onRetranslate: (segmentId: number) => void
   onCompare: (segment: api.SegmentView) => void
   onHistory: (segment: api.SegmentView) => void
+  onComments: (segment: api.SegmentView) => void
   busy: boolean
   terms: string[]
 }) {
@@ -91,6 +94,13 @@ function SegmentRow({
         <div className="mb-1 flex items-center justify-between">
           <StatusBadge status={segment.status} />
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => onComments(segment)}
+              title="Комментарии к сегменту"
+              className="text-xs text-zinc-400 hover:text-violet-600"
+            >
+              💬{segment.comment_count > 0 ? ` ${segment.comment_count}` : ''}
+            </button>
             <button
               onClick={() => onHistory(segment)}
               title="История версий перевода"
@@ -148,6 +158,7 @@ export function ChapterEditor({
   const [error, setError] = useState<string | null>(null)
   const [compareSeg, setCompareSeg] = useState<api.SegmentView | null>(null)
   const [historySeg, setHistorySeg] = useState<api.SegmentView | null>(null)
+  const [commentsSeg, setCommentsSeg] = useState<api.SegmentView | null>(null)
   const esRef = useRef<EventSource | null>(null)
 
   async function reload() {
@@ -369,6 +380,7 @@ export function ChapterEditor({
             onRetranslate={(segmentId) => void translate('segment', segmentId)}
             onCompare={(s) => setCompareSeg(s)}
             onHistory={(s) => setHistorySeg(s)}
+            onComments={(s) => setCommentsSeg(s)}
           />
         ))}
       </div>
@@ -398,6 +410,14 @@ export function ChapterEditor({
             setSegments((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
             setHistorySeg(null)
           }}
+        />
+      )}
+
+      {commentsSeg && (
+        <CommentsModal
+          segment={commentsSeg}
+          onClose={() => setCommentsSeg(null)}
+          onChanged={() => void reload()}
         />
       )}
     </div>

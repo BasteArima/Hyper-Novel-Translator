@@ -28,6 +28,7 @@ class SegmentView:
     status: str
     translation: str | None
     translation_id: int | None
+    comment_count: int = 0
 
 
 def chapter_segments(maker: sessionmaker[Session], chapter_id: int) -> list[SegmentView]:
@@ -45,6 +46,16 @@ def chapter_segments(maker: sessionmaker[Session], chapter_id: int) -> list[Segm
                 Translation.is_current.is_(True),
             )
         }
+        from hnt.db.project_models import Comment
+
+        counts_rows = (
+            session.query(Comment.segment_id, func.count(Comment.id))
+            .filter(Comment.segment_id.in_([s.id for s in segments]))
+            .group_by(Comment.segment_id)
+            .all()
+        )
+        counts: dict[int, int] = {row[0]: row[1] for row in counts_rows}
+
         views: list[SegmentView] = []
         for seg in segments:
             tr = current.get(seg.id)
@@ -57,6 +68,7 @@ def chapter_segments(maker: sessionmaker[Session], chapter_id: int) -> list[Segm
                     status=seg.status,
                     translation=tr.content if tr else None,
                     translation_id=tr.id if tr else None,
+                    comment_count=counts.get(seg.id, 0),
                 )
             )
         return views
@@ -88,6 +100,12 @@ def save_translation(maker: sessionmaker[Session], segment_id: int, content: str
         current.content = content
         segment.status = SegmentStatus.EDITED.value
         session.flush()
+        from hnt.db.project_models import Comment
+
+        count = (
+            session.query(func.count(Comment.id)).filter(Comment.segment_id == segment_id).scalar()
+            or 0
+        )
         return SegmentView(
             id=segment.id,
             position=segment.position,
@@ -96,4 +114,5 @@ def save_translation(maker: sessionmaker[Session], segment_id: int, content: str
             status=segment.status,
             translation=current.content,
             translation_id=current.id,
+            comment_count=count,
         )
