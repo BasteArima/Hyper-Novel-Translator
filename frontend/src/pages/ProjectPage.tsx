@@ -50,6 +50,18 @@ export function ProjectPage() {
       .then((o) => setOutline(o))
       .catch(() => setOutline([]))
     api.getStats().then(setStats).catch(() => setStats(null))
+    // Warn once if the project file is locked by another machine (synced folder).
+    api
+      .getSyncStatus()
+      .then((s) => {
+        if (s.foreign_lock) {
+          toast.error(
+            `Похоже, проект открыт на другом устройстве (${s.foreign_lock.host}). ` +
+              'Изменения могут конфликтовать — синхронизируйте папку и переоткройте проект.',
+          )
+        }
+      })
+      .catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current])
 

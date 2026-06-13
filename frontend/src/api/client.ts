@@ -89,6 +89,16 @@ export const listBackups = () => request<BackupEntry[]>('/projects/backups')
 export const restoreBackup = (path: string) =>
   request<ProjectInfo>('/projects/restore', { method: 'POST', body: JSON.stringify({ path }) })
 
+// --- Sync conflict status (Stage 7.4) ---
+
+export interface ForeignLock {
+  host: string
+  opened_at: string
+}
+
+export const getSyncStatus = () =>
+  request<{ foreign_lock: ForeignLock | null }>('/projects/sync-status')
+
 // --- Providers ---
 
 export type ProviderType =

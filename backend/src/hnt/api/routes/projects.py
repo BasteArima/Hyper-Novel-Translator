@@ -68,6 +68,23 @@ async def close_project() -> None:
     get_project_manager().close()
 
 
+class ForeignLockModel(BaseModel):
+    host: str
+    opened_at: str
+
+
+class SyncStatusModel(BaseModel):
+    foreign_lock: ForeignLockModel | None
+
+
+@router.get("/sync-status", response_model=SyncStatusModel)
+async def sync_status() -> SyncStatusModel:
+    lock = get_project_manager().foreign_lock
+    if lock is None:
+        return SyncStatusModel(foreign_lock=None)
+    return SyncStatusModel(foreign_lock=ForeignLockModel(host=lock.host, opened_at=lock.opened_at))
+
+
 @router.get("/current", response_model=ProjectInfo)
 async def current_project() -> ProjectInfo:
     try:

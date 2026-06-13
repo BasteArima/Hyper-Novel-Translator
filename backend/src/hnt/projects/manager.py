@@ -18,7 +18,7 @@ from hnt.db.engine import create_project_db, open_project_db, project_sessionmak
 from hnt.db.project_migrate import ProjectSchemaTooNewError, migrate_project_db
 from hnt.db.project_models import Project
 from hnt.logging import get_logger
-from hnt.projects import recent
+from hnt.projects import recent, sync
 from hnt.projects.schemas import PROJECT_SUFFIX, ProjectCreate, ProjectInfo
 
 log = get_logger("hnt.projects")
@@ -57,10 +57,16 @@ class ProjectManager:
 
     def __init__(self) -> None:
         self._current: OpenProject | None = None
+        self._foreign_lock: sync.LockInfo | None = None
 
     @property
     def current(self) -> ProjectInfo | None:
         return self._current.info if self._current else None
+
+    @property
+    def foreign_lock(self) -> sync.LockInfo | None:
+        """A lock from another machine seen when the current project was opened."""
+        return self._foreign_lock if self._current else None
 
     def require_current(self) -> OpenProject:
         if self._current is None:
@@ -117,8 +123,10 @@ class ProjectManager:
 
     def close(self) -> None:
         if self._current is not None:
+            sync.clear_lock(self._current.path)
             self._current.engine.dispose()
             self._current = None
+            self._foreign_lock = None
 
     def _activate(self, path: Path, engine: Engine, maker: sessionmaker[Session]) -> ProjectInfo:
         with maker() as session:
@@ -135,6 +143,9 @@ class ProjectManager:
                 updated_at=project.updated_at,
             )
         self.close()
+        # A fresh lock from another machine means the book may be open elsewhere.
+        self._foreign_lock = sync.detect_foreign_lock(path)
+        sync.write_lock(path)
         self._current = OpenProject(path=path, engine=engine, sessionmaker=maker, info=info)
         recent.record_recent(path, info.title)
         return info
