@@ -11,6 +11,7 @@ import { CharactersPanel } from '../components/CharactersPanel'
 import { QaPanel } from '../components/QaPanel'
 import { OcrModal } from '../components/OcrModal'
 import { SearchPanel } from '../components/SearchPanel'
+import { toast } from '../store/toastStore'
 
 export function ProjectPage() {
   const current = useAppStore((s) => s.current)
@@ -27,8 +28,6 @@ export function ProjectPage() {
   const [showSearch, setShowSearch] = useState(false)
   const [ocr, setOcr] = useState<{ path?: string | null } | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
 
   async function reloadOutline() {
     try {
@@ -56,13 +55,11 @@ export function ProjectPage() {
     const safeTitle = (current?.title ?? 'translation').replace(/[\\/:*?"<>|]/g, '_')
     const path = await pickExportFile(`${safeTitle}.docx`)
     if (!path) return
-    setError(null)
-    setNotice(null)
     try {
       const res = await api.exportDocument(path)
-      setNotice(`Экспортировано: ${res.path}`)
+      toast.success(`Экспортировано: ${res.path}`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось экспортировать')
+      toast.error(e instanceof Error ? e.message : 'Не удалось экспортировать')
     }
   }
 
@@ -70,15 +67,13 @@ export function ProjectPage() {
     const path = await pickImportFile()
     if (!path) return
     setBusy(true)
-    setError(null)
-    setNotice(null)
     try {
       const res = await api.importDocument(path)
-      setNotice(`Импортировано: ${res.chapters} глав, ${res.segments} сегментов.`)
+      toast.success(`Импортировано: ${res.chapters} глав, ${res.segments} сегментов.`)
       await reloadOutline()
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Не удалось импортировать документ'
-      setError(msg)
+      toast.error(msg)
       // A scanned PDF has no text layer — offer OCR on the same file.
       if (/OCR|скан/i.test(msg)) setOcr({ path })
     } finally {
@@ -90,7 +85,7 @@ export function ProjectPage() {
     const src = await pickImportFile()
     if (!src) return
     if (!src.toLowerCase().endsWith('.pdf')) {
-      setError('Для оверлея выберите исходный PDF.')
+      toast.error('Для оверлея выберите исходный PDF.')
       return
     }
     const out = await pickExportFile('overlay.pdf')
@@ -98,16 +93,14 @@ export function ProjectPage() {
     const shrink = window.confirm(
       'Если перевод не влезает в рамку: OK — ужать шрифт под рамку; Отмена — оставить шрифт и разрешить выход за рамку.',
     )
-    setError(null)
-    setNotice(null)
     try {
       const r = await api.exportOverlay(src, out, shrink ? 'shrink' : 'spill')
       let msg = `PDF-оверлей готов: страниц ${r.pages}, заменено блоков ${r.blocks_translated}.`
       if (r.overflow_blocks) msg += ` Переполнено: ${r.overflow_blocks}.`
       if (r.untranslated_left) msg += ` Не хватило переводов: ${r.untranslated_left} (порядок блоков не совпал?).`
-      setNotice(msg)
+      toast.success(msg)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось создать оверлей')
+      toast.error(e instanceof Error ? e.message : 'Не удалось создать оверлей')
     }
   }
 
@@ -115,8 +108,6 @@ export function ProjectPage() {
     const paths = await pickImportFiles()
     if (paths.length === 0) return
     setBusy(true)
-    setError(null)
-    setNotice(null)
     try {
       const results = await api.importBatch(paths)
       const ok = results.filter((r) => r.ok)
@@ -124,10 +115,10 @@ export function ProjectPage() {
       const chapters = ok.reduce((s, r) => s + r.chapters, 0)
       let msg = `Импортировано файлов: ${ok.length}, глав: ${chapters}.`
       if (failed.length) msg += ` Не удалось: ${failed.length} (${failed.map((f) => f.path.split(/[\\/]/).pop()).join(', ')}).`
-      setNotice(msg)
+      toast.success(msg)
       await reloadOutline()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось выполнить пакетный импорт')
+      toast.error(e instanceof Error ? e.message : 'Не удалось выполнить пакетный импорт')
     } finally {
       setBusy(false)
     }
@@ -313,22 +304,10 @@ export function ProjectPage() {
           onClose={() => setOcr(null)}
           onDone={(chapters, segments) => {
             setOcr(null)
-            setError(null)
-            setNotice(`Распознано: ${chapters} глав, ${segments} сегментов.`)
+            toast.success(`Распознано: ${chapters} глав, ${segments} сегментов.`)
             void reloadOutline()
           }}
         />
-      )}
-
-      {error && (
-        <div className="mb-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
-          {error}
-        </div>
-      )}
-      {notice && (
-        <div className="mb-4 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-          {notice}
-        </div>
       )}
 
       {outline.length === 0 ? (

@@ -75,11 +75,15 @@ function SegmentRow({
   // Initialized from the prop; the parent remounts this row (via key) when the
   // translation changes server-side, so no prop→state sync effect is needed.
   const [draft, setDraft] = useState(segment.translation ?? '')
+  const [saved, setSaved] = useState(false)
 
   async function save() {
     if (draft === (segment.translation ?? '')) return
     try {
-      onSaved(await api.saveTranslation(segment.id, draft))
+      const updated = await api.saveTranslation(segment.id, draft)
+      setSaved(true)
+      window.setTimeout(() => setSaved(false), 1200)
+      onSaved(updated)
     } catch {
       // keep draft; surfaced elsewhere
     }
@@ -92,7 +96,10 @@ function SegmentRow({
       </div>
       <div>
         <div className="mb-1 flex items-center justify-between">
-          <StatusBadge status={segment.status} />
+          <div className="flex items-center gap-2">
+            <StatusBadge status={segment.status} />
+            {saved && <span className="text-[10px] text-emerald-600">сохранено ✓</span>}
+          </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => onComments(segment)}

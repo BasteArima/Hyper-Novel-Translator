@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { useAppStore } from '../store/appStore'
 import { Sidebar } from './Sidebar'
+import { Toaster } from './Toaster'
 
 export function AppLayout() {
   const init = useAppStore((s) => s.init)
@@ -54,6 +55,8 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+
+      <Toaster />
     </div>
   )
 }
