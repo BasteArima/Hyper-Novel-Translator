@@ -361,8 +361,7 @@ async def list_backups() -> list[BackupEntry]:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No project open") from exc
     # Newest first for display.
     return [
-        BackupEntry(path=str(p), name=p.name)
-        for p in reversed(backup.list_backups(project.path))
+        BackupEntry(path=str(p), name=p.name) for p in reversed(backup.list_backups(project.path))
     ]
 
 
@@ -386,7 +385,5 @@ async def restore_backup(data: RestoreRequest) -> ProjectInfo:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Backup not found") from exc
     if not ok:
         manager.open(str(project_path))
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY, "Восстановленный файл повреждён"
-        )
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Восстановленный файл повреждён")
     return manager.open(str(project_path))

@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
+import * as api from '../api/client'
 import { useAppStore } from '../store/appStore'
 import { Sidebar } from './Sidebar'
 import { Toaster } from './Toaster'
@@ -11,9 +12,17 @@ export function AppLayout() {
   const health = useAppStore((s) => s.health)
   const error = useAppStore((s) => s.error)
   const navigate = useNavigate()
+  const [update, setUpdate] = useState<api.UpdateInfo | null>(null)
 
   useEffect(() => {
     void init()
+    // Best-effort update check; failures are silent.
+    api
+      .checkUpdate()
+      .then((u) => {
+        if (u.update_available) setUpdate(u)
+      })
+      .catch(() => {})
   }, [init])
 
   return (
@@ -46,6 +55,30 @@ export function AppLayout() {
       {error && (
         <div className="border-b border-red-300 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
           {error}
+        </div>
+      )}
+
+      {update && (
+        <div className="flex items-center gap-3 border-b border-violet-300 bg-violet-50 px-4 py-2 text-sm text-violet-800 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-200">
+          <span>
+            Доступна новая версия {update.latest} (у вас {update.current}).
+          </span>
+          {update.url && (
+            <a
+              href={update.url}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium underline hover:no-underline"
+            >
+              Скачать
+            </a>
+          )}
+          <button
+            onClick={() => setUpdate(null)}
+            className="ml-auto text-xs opacity-70 hover:opacity-100"
+          >
+            Позже
+          </button>
         </div>
       )}
 

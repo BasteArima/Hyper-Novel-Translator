@@ -61,6 +61,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const getHealth = () => request<Health>('/health')
 
+// --- Auto-update (Stage 7.6) ---
+
+export interface UpdateInfo {
+  current: string
+  latest: string | null
+  update_available: boolean
+  url: string | null
+}
+
+export const checkUpdate = () => request<UpdateInfo>('/update/check')
+
 export const listRecent = () => request<RecentProjectInfo[]>('/projects/recent')
 
 export const getCurrent = () => request<ProjectInfo>('/projects/current')

@@ -161,9 +161,19 @@ editor / Стиль (TranslationSettings) / Персонажи (CharactersPanel)
   expansion; `routes/search.py` `/search`, `/search/replace`, `/search/capabilities`;
   replace is literal + versioned; SearchPanel UI, ProjectPage "Поиск" button). Deps:
   pymorphy3 + pymorphy3-dicts-ru (core).
-- Backend **129 tests** green; ruff + mypy strict clean; frontend eslint + build green.
-- **Next: Stage 7** (cloud sync, UX/perf polish, Windows installer + auto-update) — write
-  its breakdown and get approval before building. Stage 7 is the last planned stage.
+- **Stage 7 (cloud & release) — DONE (7.1–7.6).** 7.1 toasts (`store/toastStore` + Toaster)
+  + autosave flash. 7.2 editor perf (content-visibility + memo + stable callbacks). 7.3
+  manual backup/restore (`backup.restore_from`, `/projects/restore`, BackupsModal). 7.4
+  synced-folder conflict lock (`projects/sync.py`, `/projects/sync-status`, warn toast). 7.5
+  installer + portable + CI (`packaging/installer.iss` Inno, `hnt.spec` mac BUNDLE,
+  `scripts/build.ps1`, `.github/workflows/release.yml`, `packaging/README.md`). 7.6
+  auto-update (`hnt/update.py` GitHub Releases check, `/update/check`, AppLayout banner;
+  repo via `HNT_UPDATE_REPO`, default `Baste/HyperNovelTranslator`). **Cloud = folder-sync
+  only (no own server); licensing deferred; code signing deferred.**
+- **ALL planned stages (0–7) are complete.** Backend **139 tests** green; ruff + mypy strict
+  clean; frontend eslint + build green. Remaining real-world steps are operational, not
+  coded here: produce signed builds, set the actual GitHub repo for updates, optional OCR
+  bundling (`uv sync --extra ocr`), and live multi-provider testing.
 
 ### Recently resolved
 - **Providers-empty-on-restart** was a one-off (re-adding persists fine); root cause was the
