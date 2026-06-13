@@ -1,5 +1,33 @@
 import { useEffect, useState } from 'react'
 import * as api from '../api/client'
+import { diffWords } from '../lib/diff'
+
+function DiffView({ from, to }: { from: string; to: string }) {
+  const parts = diffWords(from, to)
+  return (
+    <div className="whitespace-pre-wrap text-sm leading-relaxed">
+      {parts.map((p, i) =>
+        p.type === 'eq' ? (
+          <span key={i}>{p.text}</span>
+        ) : p.type === 'del' ? (
+          <span
+            key={i}
+            className="bg-red-100 text-red-700 line-through dark:bg-red-900/40 dark:text-red-300"
+          >
+            {p.text}
+          </span>
+        ) : (
+          <span
+            key={i}
+            className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+          >
+            {p.text}
+          </span>
+        ),
+      )}
+    </div>
+  )
+}
 
 export function VersionsModal({
   segment,
@@ -12,6 +40,7 @@ export function VersionsModal({
 }) {
   const [versions, setVersions] = useState<api.VersionInfo[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [diffOf, setDiffOf] = useState<number | null>(null)
 
   useEffect(() => {
     api
@@ -76,14 +105,26 @@ export function VersionsModal({
                   <span>
                     Версия {v.version_no} · {v.created_at.slice(0, 16).replace('T', ' ')}
                   </span>
-                  <button
-                    onClick={() => void restore(v.version_no)}
-                    className="rounded border border-violet-300 px-2 py-0.5 text-violet-700 hover:bg-violet-50 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950"
-                  >
-                    Восстановить
-                  </button>
+                  <div className="flex gap-1.5">
+                    <button
+                      onClick={() => setDiffOf(diffOf === v.version_no ? null : v.version_no)}
+                      className="rounded border border-zinc-300 px-2 py-0.5 hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+                    >
+                      {diffOf === v.version_no ? 'Текст' : 'Сравнить'}
+                    </button>
+                    <button
+                      onClick={() => void restore(v.version_no)}
+                      className="rounded border border-violet-300 px-2 py-0.5 text-violet-700 hover:bg-violet-50 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950"
+                    >
+                      Восстановить
+                    </button>
+                  </div>
                 </div>
-                <div className="whitespace-pre-wrap text-sm">{v.content}</div>
+                {diffOf === v.version_no ? (
+                  <DiffView from={v.content} to={segment.translation ?? ''} />
+                ) : (
+                  <div className="whitespace-pre-wrap text-sm">{v.content}</div>
+                )}
               </li>
             ))}
           </ul>
