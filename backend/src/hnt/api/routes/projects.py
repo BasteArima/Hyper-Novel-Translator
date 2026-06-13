@@ -331,10 +331,45 @@ async def update_project_settings(data: ProjectSettingsUpdate) -> ProjectSetting
     return ProjectSettingsModel.model_validate(updated)
 
 
-@router.get("/backups", response_model=list[str])
-async def list_backups() -> list[str]:
+class BackupEntry(BaseModel):
+    path: str
+    name: str
+
+
+@router.get("/backups", response_model=list[BackupEntry])
+async def list_backups() -> list[BackupEntry]:
     try:
         project = get_project_manager().require_current()
     except NoProjectOpenError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No project open") from exc
-    return [str(p) for p in backup.list_backups(project.path)]
+    # Newest first for display.
+    return [
+        BackupEntry(path=str(p), name=p.name)
+        for p in reversed(backup.list_backups(project.path))
+    ]
+
+
+class RestoreRequest(BaseModel):
+    path: str
+
+
+@router.post("/restore", response_model=ProjectInfo)
+async def restore_backup(data: RestoreRequest) -> ProjectInfo:
+    manager = get_project_manager()
+    try:
+        project = manager.require_current()
+    except NoProjectOpenError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No project open") from exc
+    project_path = project.path
+    manager.close()  # release file handles before overwriting
+    try:
+        ok = backup.restore_from(project_path, Path(data.path))
+    except backup.BackupNotFoundError as exc:
+        manager.open(str(project_path))
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Backup not found") from exc
+    if not ok:
+        manager.open(str(project_path))
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "Восстановленный файл повреждён"
+        )
+    return manager.open(str(project_path))

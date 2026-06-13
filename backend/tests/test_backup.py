@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from hnt.backup import create_backup, integrity_ok, list_backups, restore_latest
+import pytest
+
+from hnt.backup import (
+    BackupNotFoundError,
+    create_backup,
+    integrity_ok,
+    list_backups,
+    restore_from,
+    restore_latest,
+)
 from hnt.db.engine import create_project_db, open_project_db, project_sessionmaker
 from hnt.db.project_models import Project
 
@@ -55,3 +64,26 @@ def test_restore_after_corruption(tmp_path: Path) -> None:
             assert session.query(Project).count() == 1
     finally:
         engine.dispose()
+
+
+def test_restore_from_specific_backup(tmp_path: Path) -> None:
+    path = tmp_path / "b.hnt"
+    _make_project(path)
+    first = create_backup(path)
+    create_backup(path)  # a second, newer backup also exists
+
+    # Corrupt the live file, then restore from the FIRST (chosen) backup.
+    for suffix in ("-wal", "-shm"):
+        Path(str(path) + suffix).unlink(missing_ok=True)
+    path.write_bytes(b"broken")
+    assert restore_from(path, first)
+    assert integrity_ok(path)
+
+
+def test_restore_from_rejects_foreign_file(tmp_path: Path) -> None:
+    path = tmp_path / "b.hnt"
+    _make_project(path)
+    foreign = tmp_path / "elsewhere.hnt"
+    foreign.write_bytes(b"x")
+    with pytest.raises(BackupNotFoundError):
+        restore_from(path, foreign)

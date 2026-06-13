@@ -70,14 +70,29 @@ def _rotate(project_path: Path, keep: int) -> None:
         stale.unlink(missing_ok=True)
 
 
+def _restore_file(project_path: Path, source: Path) -> bool:
+    # Drop stale WAL side-cars so they can't corrupt the restored main file.
+    for suffix in _SIDE_CARS:
+        Path(str(project_path) + suffix).unlink(missing_ok=True)
+    shutil.copy2(source, project_path)
+    return integrity_ok(project_path)
+
+
 def restore_latest(project_path: Path) -> bool:
     """Replace the project file with the most recent backup. Returns success."""
     backups = list_backups(project_path)
     if not backups:
         return False
-    latest = backups[-1]
-    # Drop stale WAL side-cars so they can't corrupt the restored main file.
-    for suffix in _SIDE_CARS:
-        Path(str(project_path) + suffix).unlink(missing_ok=True)
-    shutil.copy2(latest, project_path)
-    return integrity_ok(project_path)
+    return _restore_file(project_path, backups[-1])
+
+
+class BackupNotFoundError(Exception):
+    """The requested backup file is missing or not a backup of this project."""
+
+
+def restore_from(project_path: Path, backup_path: Path) -> bool:
+    """Replace the project file with a specific backup (must belong to this project)."""
+    valid = {p.resolve() for p in list_backups(project_path)}
+    if backup_path.resolve() not in valid:
+        raise BackupNotFoundError(str(backup_path))
+    return _restore_file(project_path, backup_path)

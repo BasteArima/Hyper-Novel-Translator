@@ -11,6 +11,7 @@ import { CharactersPanel } from '../components/CharactersPanel'
 import { QaPanel } from '../components/QaPanel'
 import { OcrModal } from '../components/OcrModal'
 import { SearchPanel } from '../components/SearchPanel'
+import { BackupsModal } from '../components/BackupsModal'
 import { toast } from '../store/toastStore'
 
 export function ProjectPage() {
@@ -27,6 +28,7 @@ export function ProjectPage() {
   const [showQa, setShowQa] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
   const [ocr, setOcr] = useState<{ path?: string | null } | null>(null)
+  const [showBackups, setShowBackups] = useState(false)
   const [busy, setBusy] = useState(false)
 
   async function reloadOutline() {
@@ -276,6 +278,12 @@ export function ProjectPage() {
             </button>
           )}
           <button
+            onClick={() => setShowBackups(true)}
+            className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+          >
+            Копии
+          </button>
+          <button
             onClick={() => void handleBatchImport()}
             disabled={busy}
             className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-600 dark:hover:bg-zinc-800"
@@ -297,6 +305,17 @@ export function ProjectPage() {
           </button>
         </div>
       </div>
+
+      {showBackups && (
+        <BackupsModal
+          onClose={() => setShowBackups(false)}
+          onRestored={(info) => {
+            setShowBackups(false)
+            useAppStore.setState({ current: info })
+            void reloadOutline()
+          }}
+        />
+      )}
 
       {ocr && (
         <OcrModal

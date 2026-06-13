@@ -74,6 +74,21 @@ export const openProject = (path: string) =>
 export const closeProject = () =>
   request<void>('/projects/close', { method: 'POST' })
 
+// --- Backups (Stage 7.3) ---
+
+export interface BackupEntry {
+  path: string
+  name: string
+}
+
+export const createBackup = () =>
+  request<{ path: string }>('/projects/backup', { method: 'POST' })
+
+export const listBackups = () => request<BackupEntry[]>('/projects/backups')
+
+export const restoreBackup = (path: string) =>
+  request<ProjectInfo>('/projects/restore', { method: 'POST', body: JSON.stringify({ path }) })
+
 // --- Providers ---
 
 export type ProviderType =
