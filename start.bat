@@ -15,6 +15,7 @@ if errorlevel 1 (
   exit /b 1
 )
 popd
-echo === Launching HyperNovelTranslator ===
-cd backend
-uv run hnt
+echo === Launching HyperNovelTranslator (window opens; this console will close) ===
+rem Launch the app detached with a hidden console, then let this window close.
+powershell -NoProfile -Command "Start-Process -FilePath 'uv' -ArgumentList 'run','hnt' -WorkingDirectory '%~dp0backend' -WindowStyle Hidden"
+exit /b 0
