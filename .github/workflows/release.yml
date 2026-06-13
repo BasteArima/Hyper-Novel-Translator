@@ -1,0 +1,107 @@
+name: release
+
+# Build desktop bundles for Windows / macOS / Linux on a version tag and attach them
+# to the GitHub Release. PyInstaller is not a cross-compiler, so each OS builds itself.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: HyperNovelTranslator-windows
+          - os: macos-latest
+            artifact: HyperNovelTranslator-macos
+          - os: ubuntu-latest
+            artifact: HyperNovelTranslator-linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Linux runtime deps for PyWebview (WebKitGTK).
+      - name: Install Linux GUI libs
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-0 libwebkit2gtk-4.1-0 || \
+          sudo apt-get install -y libgtk-3-0 libwebkit2gtk-4.0-37
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync backend deps
+        working-directory: backend
+        run: uv sync
+
+      - name: Package with PyInstaller
+        working-directory: backend
+        run: uv run pyinstaller packaging/hnt.spec --noconfirm
+
+      # --- Windows: portable zip + Inno Setup installer ---
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: backend
+        run: |
+          $ver = (uv run python -c "import hnt; print(hnt.__version__)").Trim()
+          Compress-Archive -Path "dist/HyperNovelTranslator/*" -DestinationPath "dist/HyperNovelTranslator-portable-win64.zip"
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$ver" "packaging/installer.iss"
+
+      # --- macOS: .dmg from the .app bundle ---
+      - name: Package macOS
+        if: runner.os == 'macOS'
+        working-directory: backend
+        run: |
+          hdiutil create -volname HyperNovelTranslator -srcfolder "dist/HyperNovelTranslator.app" \
+            -ov -format UDZO "dist/HyperNovelTranslator-macos.dmg"
+
+      # --- Linux: tar.gz of the one-folder build ---
+      - name: Package Linux
+        if: runner.os == 'Linux'
+        working-directory: backend
+        run: tar -czf dist/HyperNovelTranslator-linux-x64.tar.gz -C dist HyperNovelTranslator
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            backend/dist/*.zip
+            backend/dist/*.exe
+            backend/dist/*.dmg
+            backend/dist/*.tar.gz
+          if-no-files-found: ignore
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/**/*
+          generate_release_notes: true

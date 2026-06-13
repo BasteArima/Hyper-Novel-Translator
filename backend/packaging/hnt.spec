@@ -73,3 +73,14 @@ coll = COLLECT(
     upx=False,
     name="HyperNovelTranslator",
 )
+
+# On macOS, wrap the one-folder build into a proper .app bundle (CI turns it into a .dmg).
+import sys  # noqa: E402
+
+if sys.platform == "darwin":
+    app = BUNDLE(  # noqa: F821 — BUNDLE injected by PyInstaller
+        coll,
+        name="HyperNovelTranslator.app",
+        icon=None,
+        bundle_identifier="com.hypernoveltranslator.app",
+    )
