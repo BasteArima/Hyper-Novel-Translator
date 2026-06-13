@@ -18,7 +18,7 @@ import httpx
 
 from hnt import __version__
 
-DEFAULT_REPO = "Baste/HyperNovelTranslator"
+DEFAULT_REPO = "BasteArima/Hyper-Novel-Translator"
 
 
 @dataclass(frozen=True)

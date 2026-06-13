@@ -168,7 +168,7 @@ editor / Стиль (TranslationSettings) / Персонажи (CharactersPanel)
   installer + portable + CI (`packaging/installer.iss` Inno, `hnt.spec` mac BUNDLE,
   `scripts/build.ps1`, `.github/workflows/release.yml`, `packaging/README.md`). 7.6
   auto-update (`hnt/update.py` GitHub Releases check, `/update/check`, AppLayout banner;
-  repo via `HNT_UPDATE_REPO`, default `Baste/HyperNovelTranslator`). **Cloud = folder-sync
+  repo via `HNT_UPDATE_REPO`, default `BasteArima/Hyper-Novel-Translator`). **Cloud = folder-sync
   only (no own server); licensing deferred; code signing deferred.**
 - **ALL planned stages (0–7) are complete.** Backend **139 tests** green; ruff + mypy strict
   clean; frontend eslint + build green. Remaining real-world steps are operational, not
@@ -181,12 +181,12 @@ editor / Стиль (TranslationSettings) / Персонажи (CharactersPanel)
   probe in `SettingsPage.tsx` has been **removed**; the "↻ Обновить" button stays.
 
 ### Git
-- Branch `main`: inaugural commit only (Stage 0 + 1.1–1.4).
-- Branch **`stage-1-translation-core`** (current, where all work lives): everything since is
-  committed here (Stage 1.5–3.4 + fixes). Latest: `b5dfe91`. **Everything is committed —
-  working tree clean.** Commit only when the user asks; branch before committing (don't
-  commit straight to `main`).
-- Commit message footer: `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
+- **`main` is the single branch** (the old `stage-1-translation-core` / `stage-4-quality`
+  work branches were fast-forwarded into `main` and deleted, local + remote). All of
+  Stages 0–7 live on `main`.
+- Remote: `origin` = https://github.com/BasteArima/Hyper-Novel-Translator
+- Commit only when the user asks. Commit message footer:
+  `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
 
 ## Roadmap (build in stages; produce a detailed task breakdown and get approval
 before starting each stage — Stages 0/1/2/3 are broken down + done; Stage 4 is next)
