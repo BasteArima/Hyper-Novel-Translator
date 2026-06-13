@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, memo, useCallback, useEffect, useRef, useState } from 'react'
 import * as api from '../api/client'
 import { PROVIDER_LABELS } from '../api/client'
 import { CompareModal } from './CompareModal'
@@ -53,7 +53,14 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
-function SegmentRow({
+// Skip layout/paint for off-screen rows (state stays in the DOM) — keeps the editor
+// responsive on books with thousands of segments. WebView2/Chromium supports it.
+const ROW_CV: CSSProperties = {
+  contentVisibility: 'auto',
+  containIntrinsicSize: 'auto 96px',
+} as CSSProperties
+
+const SegmentRow = memo(function SegmentRow({
   segment,
   onSaved,
   onRetranslate,
@@ -90,7 +97,10 @@ function SegmentRow({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3 border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
+    <div
+      style={ROW_CV}
+      className="grid grid-cols-2 gap-3 border-b border-zinc-200 px-3 py-2 dark:border-zinc-800"
+    >
       <div className="whitespace-pre-wrap text-sm text-zinc-700 dark:text-zinc-300">
         {highlightTerms(segment.source_text, terms)}
       </div>
@@ -143,7 +153,7 @@ function SegmentRow({
       </div>
     </div>
   )
-}
+})
 
 export function ChapterEditor({
   chapter,
@@ -258,6 +268,20 @@ export function ChapterEditor({
   async function cancel() {
     if (runId != null) await api.cancelRun(runId)
   }
+
+  // Stable callbacks (via a ref to the latest translate) so memoized SegmentRows
+  // don't re-render on every SSE progress tick during a run.
+  const translateRef = useRef(translate)
+  translateRef.current = translate
+  const handleSaved = useCallback((updated: api.SegmentView) => {
+    setSegments((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
+  }, [])
+  const handleRetranslate = useCallback((segmentId: number) => {
+    void translateRef.current('segment', segmentId)
+  }, [])
+  const handleCompare = useCallback((s: api.SegmentView) => setCompareSeg(s), [])
+  const handleHistory = useCallback((s: api.SegmentView) => setHistorySeg(s), [])
+  const handleComments = useCallback((s: api.SegmentView) => setCommentsSeg(s), [])
 
   const inputCls =
     'rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm outline-none focus:border-violet-500 dark:border-zinc-600 dark:bg-zinc-800'
@@ -381,13 +405,11 @@ export function ChapterEditor({
             segment={seg}
             busy={running}
             terms={terms}
-            onSaved={(updated) =>
-              setSegments((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
-            }
-            onRetranslate={(segmentId) => void translate('segment', segmentId)}
-            onCompare={(s) => setCompareSeg(s)}
-            onHistory={(s) => setHistorySeg(s)}
-            onComments={(s) => setCommentsSeg(s)}
+            onSaved={handleSaved}
+            onRetranslate={handleRetranslate}
+            onCompare={handleCompare}
+            onHistory={handleHistory}
+            onComments={handleComments}
           />
         ))}
       </div>
